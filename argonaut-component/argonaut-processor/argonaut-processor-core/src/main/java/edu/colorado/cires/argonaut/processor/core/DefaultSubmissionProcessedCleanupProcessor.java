@@ -3,6 +3,7 @@ package edu.colorado.cires.argonaut.processor.core;
 import edu.colorado.cires.argonaut.file.core.FileStore;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -40,6 +41,35 @@ public class DefaultSubmissionProcessedCleanupProcessor implements SubmissionPro
     this.enabled = enabled;
   }
 
+  private void removeAllInDirectory(String dirPath) {
+    List<String> dirNames = new ArrayList<>(submissionStore.listFileNamesInDirectory(dirPath, true));
+    List<String> fileNames = submissionStore.listFileNamesInDirectory(dirPath);
+    dirNames.removeAll(fileNames);
+
+    removeFiles(dirPath, fileNames);
+
+    for (String dirName : dirNames) {
+      removeAllInDirectory(submissionStore.appendToPath(dirPath, dirName));
+    }
+  }
+
+  private void removeFilesInDirectory(String dirPath) {
+    List<String> filesNames = submissionStore.listFileNamesInDirectory(dirPath);
+    removeFiles(dirPath, filesNames);
+  }
+
+  private void removeFiles(String dirPath, List<String> fileNames) {
+    for (String fileName : fileNames) {
+      String path = submissionStore.appendToPath(dirPath, fileName);
+      try {
+        submissionStore.delete(path);
+        LOGGER.info("Cleaned up {} submission file: {}", cleanRejects ? "rejected" : "processed", path);
+      } catch (Exception e) {
+        LOGGER.warn("Unable to delete processed submission file, skipping: {}", path, e);
+      }
+    }
+  }
+
   @Override
   public void cleanup(String dac, int daysOlderThan) {
     if (enabled) {
@@ -71,17 +101,9 @@ public class DefaultSubmissionProcessedCleanupProcessor implements SubmissionPro
               if (daysOlderThan <= 0 || submitTime.isBefore(now.minus(daysOlderThan, ChronoUnit.DAYS))) {
                 String timestampPath = submissionStore.appendToPath(processedPath, submissionTimestamp);
                 if (cleanRejects) {
-                  timestampPath = submissionStore.appendToPath(timestampPath, "reject");
-                }
-                List<String> processedFiles = submissionStore.listFileNamesInDirectory(timestampPath);
-                for (String processedFile : processedFiles) {
-                  String path = submissionStore.appendToPath(timestampPath, processedFile);
-                  try {
-                    submissionStore.delete(path);
-                    LOGGER.info("Cleaned up {} submission file: {}", cleanRejects ? "rejected" : "processed", path);
-                  } catch (Exception e) {
-                    LOGGER.warn("Unable to delete processed submission file, skipping: {}", path, e);
-                  }
+                  removeAllInDirectory(submissionStore.appendToPath(timestampPath, "reject"));
+                } else {
+                  removeFilesInDirectory(timestampPath);
                 }
               }
             }
