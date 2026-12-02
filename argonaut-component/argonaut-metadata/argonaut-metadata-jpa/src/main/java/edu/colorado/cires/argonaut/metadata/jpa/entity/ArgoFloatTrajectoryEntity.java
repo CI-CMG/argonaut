@@ -3,9 +3,11 @@ package edu.colorado.cires.argonaut.metadata.jpa.entity;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
@@ -25,8 +27,8 @@ public class ArgoFloatTrajectoryEntity {
   @Column(name = "version", nullable = false)
   private int version;
 
-  @OneToOne(cascade = {CascadeType.DETACH, CascadeType.REFRESH})
-  @JoinColumn(name = "argo_float", nullable = false, unique = true)
+  @ManyToOne(fetch = FetchType.LAZY, cascade = {CascadeType.DETACH, CascadeType.REFRESH})
+  @JoinColumn(name = "argo_float", nullable = false)
   private ArgoFloatEntity argoFloat;
 
   @Column(name = "profiler_type", length = 4)
