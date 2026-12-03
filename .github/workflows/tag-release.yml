@@ -46,21 +46,20 @@ jobs:
           SIGN_KEY: ${{ secrets.MAVEN_GPG_PRIVATE_KEY }}
           MAVEN_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
           MAVEN_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
-      - name: Upload Jar
-        uses: actions/upload-artifact@v4
-        with:
-          name: jar
-          path: "argonaut-service/target/argonaut-service-${{ env.version }}-exe.jar"
+      - id: version
+        run: |
+          echo "version=$(mvn help:evaluate -Dexpression=project.version -q -DforceStdout)" >> "$GITHUB_OUTPUT"
+          echo "version=$(mvn help:evaluate -Dexpression=project.version -q -DforceStdout)" >> "$GITHUB_ENV"
       - name: Upload Zip
         uses: actions/upload-artifact@v4
         with:
           name: zip
-          path: "argonaut-service/target/argonaut-service-${{ env.version }}.zip"
-      - name: Upload Tarball
+          path: "argonaut-example/argonaut-simple/target/argonaut-simple-${{ env.version }}.zip"
+      - name: Upload Tar.gz
         uses: actions/upload-artifact@v4
         with:
-          name: tar
-          path: "argonaut-service/target/argonaut-service-${{ env.version }}.tar.gz"
+          name: targz
+          path: "argonaut-example/argonaut-simple/target/argonaut-simple-${{ env.version }}.tar.gz"
   release:
     needs:
       - build
@@ -68,9 +67,8 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
       - run: mkdir release
-      - run: cp jar/* release/argonaut-service-${{ needs.build.outputs.version }}-exe.jar
-      - run: cp zip/* release/argonaut-service-${{ needs.build.outputs.version }}.zip
-      - run: cp tar/* release/argonaut-service-${{ needs.build.outputs.version }}.tar.gz
+      - run: cp zip/* release/argonaut-simple-${{ needs.build.outputs.version }}.zip
+      - run: cp targz/* release/argonaut-simple-${{ needs.build.outputs.version }}.tar.gz
       - name: Update branch release
         uses: eine/tip@master
         with:
