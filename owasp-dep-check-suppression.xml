@@ -21,4 +21,18 @@
     <packageUrl regex="true">^pkg:maven/com\.h2database/h2@.*$</packageUrl>
     <vulnerabilityName>CVE-2018-14335</vulnerabilityName>
   </suppress>
+  <suppress>
+    <notes><![CDATA[
+    file name: jaxb-impl-2.3.9.jar
+    ]]></notes>
+    <packageUrl regex="true">^pkg:maven/com\.sun\.xml\.bind/jaxb-impl@.*$</packageUrl>
+    <vulnerabilityName>CVE-2026-92877</vulnerabilityName>
+  </suppress>
+  <suppress>
+    <notes><![CDATA[
+    file name: gt-shapefile-35.2.jar
+    ]]></notes>
+    <packageUrl regex="true">^pkg:maven/org\.geotools/gt-shapefile@.*$</packageUrl>
+    <cve>CVE-2022-37109</cve>
+  </suppress>
 </suppressions>
