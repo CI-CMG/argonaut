@@ -212,7 +212,7 @@
       <dependency>
         <groupId>io.github.ci-cmg</groupId>
         <artifactId>argo-file-checker-exec</artifactId>
-        <version>103.0.6</version>
+        <version>30.6.0</version>
       </dependency>
       <dependency>
         <groupId>com.github.spotbugs</groupId>
