@@ -30,6 +30,7 @@ import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -383,22 +384,28 @@ class Updater {
         try (EntityManager em = entityManagerFactory.createEntityManager()) {
           ArgoFloatProfileEntity realTimeEntity = em.find(ArgoFloatProfileEntity.class, realTimeFile);
           if (realTimeEntity != null && realTimeEntity.getFileStatus().equals(ACTIVE.toString())) {
-            ArgoFileTypeDetails fileTypeDetails = ArgoFileType.getFileNameDetails(realTimeFileName);
-            String floatDir = fileTypeDetails.getFloatId();
-            NcSubmissionMessage message = NcSubmissionMessage.builder()
-                .withOperation(Operation.REMOVE)
-                .withFileName(realTimeFileName)
-                .withFileType(fileTypeDetails.getType())
-                .withDac(record.getDac())
-                .withTimestamp(record.getActionTimestamp())
-                .withTraceId(record.getTraceId())
-                .withFloatId(floatDir)
-                .build();
+            Optional<ArgoFileTypeDetails> maybeFileTypeDetails = ArgoFileType.getFileNameDetails(realTimeFileName);
+            if (maybeFileTypeDetails.isPresent()) {
+              ArgoFileTypeDetails fileTypeDetails = maybeFileTypeDetails.get();
+              String floatDir = fileTypeDetails.getFloatId();
+              NcSubmissionMessage message = NcSubmissionMessage.builder()
+                  .withOperation(Operation.REMOVE)
+                  .withFileName(realTimeFileName)
+                  .withFileType(fileTypeDetails.getType())
+                  .withDac(record.getDac())
+                  .withTimestamp(record.getActionTimestamp())
+                  .withTraceId(record.getTraceId())
+                  .withFloatId(floatDir)
+                  .build();
 
-            LOGGER.info("Notifying file removal {} : {}", message.getDac(), message.getFileName());
+              LOGGER.info("Notifying file removal {} : {}", message.getDac(), message.getFileName());
 
-            auditSender.removalStarted(message);
-            messageSender.sendJson(fileMoveQueue, jsonMapper.writeValueAsString(message));
+              auditSender.removalStarted(message);
+              messageSender.sendJson(fileMoveQueue, jsonMapper.writeValueAsString(message));
+            } else {
+              LOGGER.warn("Unknown file type encountered for {}", realTimeFileName);
+            }
+
           }
         }
       }

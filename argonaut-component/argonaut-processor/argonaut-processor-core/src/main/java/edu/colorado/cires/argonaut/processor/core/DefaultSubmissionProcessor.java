@@ -35,21 +35,25 @@ public class DefaultSubmissionProcessor implements SubmissionProcessor {
   }
 
   private static boolean isSubmittableDataFile(String fileName) {
-    ArgoFileTypeDetails fileTypeDetails = ArgoFileType.getFileNameDetails(fileName);
-    return fileTypeDetails.getType() == ArgoFileType.TECHNICAL_DATA ||
-        fileTypeDetails.getType() == ArgoFileType.PROFILE_CORE ||
-        fileTypeDetails.getType() == ArgoFileType.PROFILE_BIOCHEMICAL ||
-        fileTypeDetails.getType() == ArgoFileType.TRAJECTORY ||
-        fileTypeDetails.getType() == ArgoFileType.METADATA;
+    return ArgoFileType.getFileNameDetails(fileName).map(ArgoFileTypeDetails::getType)
+        .filter(type -> type == ArgoFileType.TECHNICAL_DATA ||
+            type == ArgoFileType.PROFILE_CORE ||
+            type == ArgoFileType.PROFILE_BIOCHEMICAL ||
+            type == ArgoFileType.TRAJECTORY ||
+            type == ArgoFileType.METADATA ||
+            type == ArgoFileType.AUXILIARY_METADATA ||
+            type == ArgoFileType.AUXILIARY_TECHNICAL_DATA ||
+            type == ArgoFileType.AUXILIARY_PROFILE_CORE ||
+            type == ArgoFileType.AUXILIARY_TRAJECTORY)
+        .isPresent();
   }
 
   private static boolean isRemovalFile(String fileName) {
-    ArgoFileTypeDetails fileTypeDetails = ArgoFileType.getFileNameDetails(fileName);
-    return fileTypeDetails.getType() == ArgoFileType.REMOVAL_TXT;
+    return ArgoFileType.getFileNameDetails(fileName).map(ArgoFileTypeDetails::getType).filter(type -> type == ArgoFileType.REMOVAL_TXT).isPresent();
   }
 
   private static NcSubmissionMessage createDataSubmissionMessage(DacSubmittedFileMessage submittedFile, String fileName) {
-    ArgoFileTypeDetails fileTypeDetails = ArgoFileType.getFileNameDetails(fileName);
+    ArgoFileTypeDetails fileTypeDetails = ArgoFileType.getFileNameDetailsOrThrow(fileName);
     String floatDir = fileTypeDetails.getFloatId();
     return NcSubmissionMessage.builder()
         .withOperation(Operation.ADD)

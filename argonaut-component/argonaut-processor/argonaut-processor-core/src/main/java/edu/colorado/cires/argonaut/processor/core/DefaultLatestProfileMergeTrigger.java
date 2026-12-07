@@ -2,6 +2,7 @@ package edu.colorado.cires.argonaut.processor.core;
 
 import edu.colorado.cires.argonaut.file.core.FileStore;
 import edu.colorado.cires.argonaut.messaging.core.databind.ArgoFileType;
+import edu.colorado.cires.argonaut.messaging.core.databind.ArgoFileTypeDetails;
 import edu.colorado.cires.argonaut.messaging.core.databind.ProfileMode;
 import edu.colorado.cires.argonaut.messaging.core.databind.ProfileOperation;
 import edu.colorado.cires.argonaut.messaging.core.queue.MessageSender;
@@ -163,7 +164,7 @@ public class DefaultLatestProfileMergeTrigger implements LatestProfileMergeTrigg
 
     Set<String> expectedFileDateParts =  getExpectedDates().stream().map(FORMATTER::format).collect(Collectors.toSet());
     List<String> existingFiles = outputFileStore.listFileNamesInDirectory(outputDirectory).stream()
-        .filter(fileName -> ArgoFileType.getFileNameDetails(fileName).getType() == ArgoFileType.LATEST_PROFILE_MERGE)
+        .filter(fileName -> ArgoFileType.getFileNameDetails(fileName).map(ArgoFileTypeDetails::getType).filter(type -> type == ArgoFileType.LATEST_PROFILE_MERGE).isPresent())
         .toList();
     Set<String> removalPrefixes = existingFiles.stream()
         .map(DefaultLatestProfileMergeTrigger::filePrefix)

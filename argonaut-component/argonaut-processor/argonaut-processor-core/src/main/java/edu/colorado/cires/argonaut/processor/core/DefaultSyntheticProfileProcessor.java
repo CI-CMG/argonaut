@@ -159,7 +159,7 @@ public class DefaultSyntheticProfileProcessor implements SyntheticProfileProcess
           Path downloadedFile = tempDir.resolve(fileName);
           String fullFilePath = outputFileStore.appendToPath(outputFileStore.getRoot(), "dac", record.getFile());
           outputFileStore.downloadLocalFile(fullFilePath, downloadedFile);
-          downloadedFiles.add(new FileInfo(fileName, record.getFile(), downloadedFile, ArgoFileType.forFileName(fileName)));
+          downloadedFiles.add(new FileInfo(fileName, record.getFile(), downloadedFile, ArgoFileType.forFileNameOrThrow(fileName)));
         } catch (IOException e) {
           throw new RuntimeException("Unable to download " + record.getFile(), e);
         }

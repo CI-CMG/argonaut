@@ -7,10 +7,10 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 
@@ -45,14 +45,25 @@ public class DefaultRemovalFileValidationProcessor implements RemovalFileValidat
         if (StringUtils.isNotBlank(line)) {
           lineNumber++;
           line = line.trim();
-          ArgoFileType type = ArgoFileType.forFileName(line);
-          if (type != ArgoFileType.TECHNICAL_DATA &&
-              type != ArgoFileType.PROFILE_CORE &&
-              type != ArgoFileType.PROFILE_BIOCHEMICAL &&
-              type != ArgoFileType.TRAJECTORY &&
-              type != ArgoFileType.METADATA) {
+          Optional<ArgoFileType> maybeType = ArgoFileType.forFileName(line);
+          if (maybeType.isPresent()) {
+            ArgoFileType type = maybeType.get();
+            if (type != ArgoFileType.TECHNICAL_DATA &&
+                type != ArgoFileType.PROFILE_CORE &&
+                type != ArgoFileType.PROFILE_BIOCHEMICAL &&
+                type != ArgoFileType.TRAJECTORY &&
+                type != ArgoFileType.METADATA &&
+                type != ArgoFileType.AUXILIARY_METADATA &&
+                type != ArgoFileType.AUXILIARY_TECHNICAL_DATA &&
+                type != ArgoFileType.AUXILIARY_PROFILE_CORE &&
+                type != ArgoFileType.AUXILIARY_TRAJECTORY
+            ) {
+              errors.add("file name on line " + lineNumber + " does not match a known type");
+            }
+          } else {
             errors.add("file name on line " + lineNumber + " does not match a known type");
           }
+
         }
       }
       if (lineNumber == 0) {
