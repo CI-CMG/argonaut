@@ -222,11 +222,11 @@ public class DefaultLatestProfileMergeProcessor implements LatestProfileMergePro
 
     Set<String> toRemove = new HashSet<>();
     for (String fileName : existingFiles) {
-      ArgoFileTypeDetails fileType = ArgoFileType.getFileNameDetails(fileName);
-      if (fileType.getType() == ArgoFileType.LATEST_PROFILE_MERGE) {
-        if (fileName.startsWith(message.getFileName())) {
-          toRemove.add(fileName);
-        }
+      if (fileName.startsWith(message.getFileName())) {
+        ArgoFileType.getFileNameDetails(fileName)
+            .map(ArgoFileTypeDetails::getType)
+            .filter(type -> type == ArgoFileType.LATEST_PROFILE_MERGE)
+            .ifPresent(type -> toRemove.add(fileName));
       }
     }
 

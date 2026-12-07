@@ -66,7 +66,7 @@ public class DefaultRemovalFileMessageSplitter implements RemovalFileMessageSpli
         fileName = fileName.trim();
         if (StringUtils.isNotBlank(fileName)) {
 
-          ArgoFileTypeDetails fileTypeDetails = ArgoFileType.getFileNameDetails(fileName);
+          ArgoFileTypeDetails fileTypeDetails = ArgoFileType.getFileNameDetailsOrThrow(fileName);
           String floatDir = fileTypeDetails.getFloatId();
           NcSubmissionMessage message = NcSubmissionMessage.builder()
               .withOperation(Operation.REMOVE)
