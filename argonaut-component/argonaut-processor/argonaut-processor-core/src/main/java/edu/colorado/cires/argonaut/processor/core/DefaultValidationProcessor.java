@@ -81,6 +81,11 @@ public class DefaultValidationProcessor implements ValidationProcessor {
       return ncSubmissionMessage;
     }
 
+    if (ArgoFileType.isAux(ncSubmissionMessage.getFileType())){
+      LOGGER.debug("Skipping validation for aux file {}", ncSubmissionMessage.getFileName());
+      return ncSubmissionMessage;
+    }
+
     Path tempDir;
     try {
       Files.createDirectories(workingDirectory);

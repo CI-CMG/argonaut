@@ -143,6 +143,7 @@ public class JpaMetadataStoreTest {
     Supplier<MetadataRecord> createTrajectoryRecord = () -> MetadataRecord.builder(createBaseRecord.get())
       .withFileType(ArgoFileType.TRAJECTORY)
       .withFile(randomString.apply(90) + "_Rtraj.nc")
+      .withFileName(randomString.apply(15) + "_Rtraj.nc")
       .withProfilerType(randomString.apply(4))
       .withLatitudeMax(randomDouble.get())
       .withLatitudeMin(randomDouble.get())
@@ -153,6 +154,7 @@ public class JpaMetadataStoreTest {
     Supplier<MetadataRecord> createTechnicalRecord = () -> MetadataRecord.builder(createBaseRecord.get())
       .withFileType(ArgoFileType.TECHNICAL_DATA)
       .withFile(randomString.apply(9) + "_tech.nc")
+      .withFileName(randomString.apply(15) + "_tech.nc")
       .build();
 
     return List.of(

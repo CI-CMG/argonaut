@@ -11,6 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.Duration;
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Stream;
 import org.apache.camel.test.spring.junit5.CamelSpringTest;
@@ -73,6 +74,50 @@ public class NotificationTest {
       assertNotNull(report);
       assertTrue(Files.readString(report, StandardCharsets.UTF_8).contains("SUBMISSION_SUCCESS"));
     });
+  }
+
+  @Test
+  public void testAuxSubmission() throws Exception {
+    Files.createDirectories(TestDataContext.workDir.resolve("temp"));
+
+
+    List<Path> submissions = Arrays.asList(
+        Paths.get("src/test/resources/aux/aoml/1901613/1901613_tech_aux.html"),
+        Paths.get("src/test/resources/aux/incois/6990679/6990679_Rtraj_aux.nc"),
+        Paths.get("src/test/resources/aux/meds/4902559/profiles/R4902559_001D_aux.nc"),
+        Paths.get("src/test/resources/aux/meds/4902728/4902728_meta_aux.nc")
+    );
+
+    String fileName = "D7900664_315.nc";
+
+    // copy before moving to prevent state where file is picked up halfway
+    for (Path file : submissions) {
+      Path tempFile = TestDataContext.workDir.resolve("temp").resolve(file.getFileName());
+      Files.copy(file, tempFile);
+      String dac = file.getName(4).toString();
+      Files.move(tempFile, TestDataContext.submissionDacDir.resolve(dac).resolve("submit").resolve(file.getFileName()));
+    }
+
+    await().pollInterval(Duration.ofSeconds(5)).atMost(Duration.ofMinutes(4)).untilAsserted(() -> {
+      submissions.stream()
+          .forEach(path -> {
+            assertTrue(Files.exists(TestDataContext.outputDir.resolve("aux").resolve(path.subpath(4, path.getNameCount()))));
+            assertTrue(Files.exists(TestDataContext.outputDir.resolve("etc/md5/aux").resolve(path.subpath(4, path.getNameCount()) + ".md5")));
+            assertTrue(Files.exists(TestDataContext.outputDir.resolve("report").resolve(path.getName(4))));
+          });
+
+
+    });
+
+    for (Path sub : submissions) {
+      Path report;
+      try(Stream<Path> files = Files.list(TestDataContext.outputDir.resolve("report").resolve(sub.getName(4)))) {
+        report = files.filter(Files::isRegularFile).filter(path -> path.getFileName().toString().endsWith("_report.html")).findFirst().orElse(null);
+      }
+      assertNotNull(report);
+      assertTrue(Files.readString(report, StandardCharsets.UTF_8).contains("SUBMISSION_SUCCESS"));
+    }
+
   }
 
   @Test

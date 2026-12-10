@@ -57,7 +57,7 @@ public class ArgonautProfileMergeFileEntity {
   private String parameterDataMode;
   @Column(name = "last_updated_time", nullable = false)
   private ZonedDateTime lastUpdatedTime;
-  @Column(name = "file_name", nullable = false, length = 20)
+  @Column(name = "file_name", nullable = false, length = 30)
   private String fileName;
 
 

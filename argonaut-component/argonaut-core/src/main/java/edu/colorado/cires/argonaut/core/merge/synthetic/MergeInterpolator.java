@@ -78,7 +78,7 @@ final class MergeInterpolator {
 
   private record MinMax(int min, int max) {}
 
-  private record Plan(String parameterName, int profileIndex, List<MinMax> sections) {
+  private record Plan(String parameterName, List<MinMax> sections) {
     public void addSection(MinMax section) {
       this.sections.add(section);
     }
@@ -117,7 +117,7 @@ final class MergeInterpolator {
           }
         }
         if (min != null && max != null) {
-          Plan plan = new Plan(parameterName, profileIndex, new ArrayList<>(0));
+          Plan plan = new Plan(parameterName, new ArrayList<>(0));
           if (overallMin == null) {
             overallMin = min;
             overallMax = max;
@@ -154,7 +154,14 @@ final class MergeInterpolator {
       for (MinMax minMax : plan.sections) {
         for (int i = minMax.min(); i < minMax.max(); i++) {
           SynthRow row = rows.get(i);
-          SynthProfile profile = row.getProfiles().get(plan.profileIndex);
+          SynthProfile possibleProfile = null;
+          for (int profileIndex : profilePriority) {
+            possibleProfile = row.getProfiles().get(profileIndex);
+            if (possibleProfile != null && possibleProfile.getParameter(parameterName).isPresent()) {
+              break;
+            }
+          }
+          SynthProfile profile = possibleProfile;
           if (profile != null) {
             profile.getParameter(parameterName)
               .ifPresent(parameter -> {

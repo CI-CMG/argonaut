@@ -33,6 +33,14 @@ public class ArgonautFileRemovedTimeEntity {
   @JoinColumn(name = "argo_float_profile")
   private ArgoFloatProfileEntity argoFloatProfile;
 
+  @ManyToOne(fetch = FetchType.LAZY, cascade = {CascadeType.DETACH, CascadeType.REFRESH})
+  @JoinColumn(name = "argo_trajectory")
+  private ArgoFloatTrajectoryEntity argoTrajectory;
+
+  @ManyToOne(fetch = FetchType.LAZY, cascade = {CascadeType.DETACH, CascadeType.REFRESH})
+  @JoinColumn(name = "argo_technical_info")
+  private ArgoFloatTechnicalInfoEntity argoTechnicalInfo;
+
   @Column(name = "file_type", length = 50, nullable = false)
   private String fileType;
 
@@ -77,5 +85,21 @@ public class ArgonautFileRemovedTimeEntity {
 
   public void setFileType(String fileType) {
     this.fileType = fileType;
+  }
+
+  public ArgoFloatTrajectoryEntity getArgoTrajectory() {
+    return argoTrajectory;
+  }
+
+  public void setArgoTrajectory(ArgoFloatTrajectoryEntity argoTrajectory) {
+    this.argoTrajectory = argoTrajectory;
+  }
+
+  public ArgoFloatTechnicalInfoEntity getArgoTechnicalInfo() {
+    return argoTechnicalInfo;
+  }
+
+  public void setArgoTechnicalInfo(ArgoFloatTechnicalInfoEntity argoTechnicalInfo) {
+    this.argoTechnicalInfo = argoTechnicalInfo;
   }
 }

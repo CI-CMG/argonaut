@@ -44,17 +44,6 @@ public class DefaultFileMoveProcessor implements FileMoveProcessor {
     }
   }
 
-  private record PathPair(String filePath, String md5Path){}
-
-  private PathPair resolveOutputFile(NcSubmissionMessage ncSubmissionMessage) {
-    String destinationDir = outputFileStore.appendToPath(outputFileStore.getRoot(), "dac", ncSubmissionMessage.getDac(), ncSubmissionMessage.getFloatId());
-    String md5Dir = outputFileStore.appendToPath(outputFileStore.getRoot(), "etc", "md5", "dac", ncSubmissionMessage.getDac(), ncSubmissionMessage.getFloatId());
-    if (ArgoFileType.isProfile(ncSubmissionMessage.getFileType())) {
-      destinationDir = outputFileStore.appendToPath(destinationDir, "profiles");
-      md5Dir = outputFileStore.appendToPath(md5Dir, "profiles");
-    }
-    return new PathPair(outputFileStore.appendToPath(destinationDir, ncSubmissionMessage.getFileName()), outputFileStore.appendToPath(md5Dir, ncSubmissionMessage.getFileName() + ".md5"));
-  }
 
   private PathPair resolveRemovedFile(NcSubmissionMessage ncSubmissionMessage) {
     return new PathPair(
@@ -84,7 +73,7 @@ public class DefaultFileMoveProcessor implements FileMoveProcessor {
         }
       }
     } else {
-      PathPair sourcePathPair = resolveOutputFile(ncSubmissionMessage);
+      PathPair sourcePathPair = PathPair.resolveFilePath(ncSubmissionMessage, outputFileStore, false);
       String source = sourcePathPair.filePath();
       PathPair destinationPathPair = resolveRemovedFile(ncSubmissionMessage);
       String destination = destinationPathPair.filePath();
@@ -103,14 +92,9 @@ public class DefaultFileMoveProcessor implements FileMoveProcessor {
   }
 
   private void handleAdd(NcSubmissionMessage ncSubmissionMessage) {
-    String processingDacDir = processingFileStore.appendToPath(processingFileStore.getRoot(), "dac", ncSubmissionMessage.getDac(),
-        ncSubmissionMessage.getTimestamp().toString(), ncSubmissionMessage.getFloatId());
-    if (ArgoFileType.isProfile(ncSubmissionMessage.getFileType())) {
-      processingDacDir = processingFileStore.appendToPath(processingDacDir, "profiles");
-    }
-    String processingFile = processingFileStore.appendToPath(processingDacDir, ncSubmissionMessage.getFileName());
+    String processingFile = PathPair.resolveFilePath(ncSubmissionMessage, processingFileStore, true).filePath();
     if (ncSubmissionMessage.getValidationErrors().isEmpty()) {
-      PathPair destinationPathPair = resolveOutputFile(ncSubmissionMessage);
+      PathPair destinationPathPair = PathPair.resolveFilePath(ncSubmissionMessage, outputFileStore, false);
       String destinationFile = destinationPathPair.filePath();
       try (InputStream inputStream = processingFileStore.getInputStream(processingFile);
           OutputStream outputStream = outputFileStore.getOutputStream(destinationFile)
