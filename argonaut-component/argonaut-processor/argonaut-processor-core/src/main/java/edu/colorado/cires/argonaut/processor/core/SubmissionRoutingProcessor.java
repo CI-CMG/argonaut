@@ -57,10 +57,8 @@ public class SubmissionRoutingProcessor {
       }
     } else if (message.getPath().endsWith("_removal.txt")) {
       submissionProcessor.moveToProcessing(message).ifPresent(this::submitRemoval);
-    } else if (message.getPath().endsWith(".nc")) {
-      submissionProcessor.moveToProcessing(message).ifPresent(this::submitUpdate);
     } else {
-      throw new UnsupportedOperationException("Unsupported file type: " + message.getPath());
+      submissionProcessor.moveToProcessing(message).ifPresent(this::submitUpdate);
     }
   }
 

@@ -3,11 +3,12 @@ package edu.colorado.cires.argonaut.metadata.jpa.entity;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
-import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.time.ZonedDateTime;
@@ -16,7 +17,8 @@ import java.util.List;
 
 @Entity
 @Table(name = "argo_float_metadata", indexes = {
-    @Index(name = "argo_float_metadata_file_status_idx", columnList = "file_status")
+    @Index(name = "argo_float_metadata_file_status_idx", columnList = "file_status"),
+    @Index(name = "argo_float_metadata_file_type_idx", columnList = "file_type"),
 })
 public class ArgoFloatMetadataEntity {
 
@@ -28,7 +30,10 @@ public class ArgoFloatMetadataEntity {
   @Column(name = "version", nullable = false)
   private int version;
 
-  @OneToOne(cascade = {CascadeType.DETACH, CascadeType.REFRESH})
+  @Column(name = "file_type", length = 50, nullable = false)
+  private String fileType;
+
+  @ManyToOne(fetch = FetchType.LAZY, cascade = {CascadeType.DETACH, CascadeType.REFRESH})
   @JoinColumn(name = "argo_float", nullable = false, unique = true)
   private ArgoFloatEntity argoFloat;
 
@@ -77,7 +82,7 @@ public class ArgoFloatMetadataEntity {
   @Column(name = "last_updated_time", nullable = false)
   private ZonedDateTime lastUpdatedTime;
 
-  @Column(name = "file_name", nullable = false, length = 20)
+  @Column(name = "file_name", nullable = false, length = 30)
   private String fileName;
 
   @OneToMany(mappedBy = "argoFloatMetadata", cascade = CascadeType.ALL, orphanRemoval = true)
@@ -237,5 +242,13 @@ public class ArgoFloatMetadataEntity {
 
   public void setRemovedTimes(List<ArgonautFileRemovedTimeEntity> removedTimes) {
     this.removedTimes = removedTimes;
+  }
+
+  public String getFileType() {
+    return fileType;
+  }
+
+  public void setFileType(String fileType) {
+    this.fileType = fileType;
   }
 }

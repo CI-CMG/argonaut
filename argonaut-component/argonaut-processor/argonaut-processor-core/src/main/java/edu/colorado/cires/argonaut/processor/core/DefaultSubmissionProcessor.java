@@ -80,12 +80,7 @@ public class DefaultSubmissionProcessor implements SubmissionProcessor {
   }
 
   private static String resolveDataFileName(NcSubmissionMessage message, FileStore processingFileStore) {
-    String processingDacDir = processingFileStore.appendToPath(processingFileStore.getRoot(), "dac", message.getDac(),
-        message.getTimestamp().toString(), message.getFloatId());
-    if (ArgoFileType.isProfile(message.getFileType())) {
-      processingDacDir = processingFileStore.appendToPath(processingDacDir, "profiles");
-    }
-    return processingFileStore.appendToPath(processingDacDir, message.getFileName());
+    return PathPair.resolveFilePath(message, processingFileStore, true).filePath();
   }
 
   private static String resolveRemovalFileName(NcSubmissionMessage message, FileStore processingFileStore) {

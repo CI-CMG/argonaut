@@ -52,6 +52,14 @@ public enum ArgoFileType {
       };
   }
 
+  public static boolean isAux(ArgoFileType type) {
+    return type == AUXILIARY_METADATA || type == AUXILIARY_TECHNICAL_DATA || type == AUXILIARY_PROFILE_CORE || type == AUXILIARY_TRAJECTORY;
+  }
+
+  public static boolean isAuxProfile(ArgoFileType type) {
+    return type == AUXILIARY_PROFILE_CORE;
+  }
+
   public static ArgoFileTypeDetails getFileNameDetailsOrThrow(String fileName) {
     return getFileNameDetails(fileName).orElseThrow(() -> new IllegalArgumentException("Unsupported file type for name: " + fileName));
   }

@@ -299,8 +299,6 @@ class Updater {
     entity.setProfilerType(record.getProfilerType());
     entity.setInstitution(record.getInstitution());
     entity.setDateUpdate(record.getDateUpdate() == null ? null : record.getDateUpdate().atOffset(ZoneOffset.UTC).toZonedDateTime());
-    // TODO fix me
-//    entity.setParameters(record.getParameters());
     entity.setParameterDataMode(record.getParameterDataMode());
     entity.setLastUpdatedTime(record.getActionTimestamp().atOffset(ZoneOffset.UTC).toZonedDateTime());
 
@@ -342,6 +340,7 @@ class Updater {
         }
 
         entity.setFileName(record.getFileName());
+        entity.setFileType(record.getFileType().toString());
         entity.setFileStatus(ACTIVE.toString());
         entity.setMetadataDate(record.getDate() == null ? null : record.getDate().atOffset(ZoneOffset.UTC).toZonedDateTime());
         entity.setLatitude(record.getLatitude());
@@ -354,8 +353,6 @@ class Updater {
         entity.setProfilerType(record.getProfilerType());
         entity.setInstitution(record.getInstitution());
         entity.setDateUpdate(record.getDateUpdate() == null ? null : record.getDateUpdate().atOffset(ZoneOffset.UTC).toZonedDateTime());
-        // TODO fix me
-//        entity.setParameters(record.getParameters());
         entity.setParameterDataMode(record.getParameterDataMode());
         entity.setLastUpdatedTime(record.getActionTimestamp().atOffset(ZoneOffset.UTC).toZonedDateTime());
         entity.getSyntheticMerges().clear();
@@ -372,11 +369,19 @@ class Updater {
     }
   }
 
+  private static boolean supportsDelayedModeReplacement(MetadataRecord record) {
+    ArgoFileType type = record.getFileType();
+    if(record.getProfileMode() != ProfileMode.DELAYED_MODE) {
+      return false;
+    }
+    return ArgoFileType.isProfile(type) || ArgoFileType.isAuxProfile(type);
+  }
+
   private void triggerDelayedModeReplacement(MetadataRecord record) {
-    if ((record.getFileType() == ArgoFileType.PROFILE_CORE || record.getFileType() == ArgoFileType.PROFILE_BIOCHEMICAL) && record.getProfileMode() == ProfileMode.DELAYED_MODE) {
+    if (supportsDelayedModeReplacement(record)) {
       String delayedFileName = Objects.requireNonNull(record.getFileName());
       String realTimeFileName = null;
-      if((record.getFileType() == ArgoFileType.PROFILE_CORE && delayedFileName.startsWith("D")) || (record.getFileType() == ArgoFileType.PROFILE_BIOCHEMICAL && delayedFileName.startsWith("BD") )) {
+      if(delayedFileName.startsWith("D") || delayedFileName.startsWith("BD")) {
         realTimeFileName = delayedFileName.replaceFirst("D", "R");
       }
       if (realTimeFileName != null) {
@@ -421,11 +426,13 @@ class Updater {
       case PROFILE_CORE:
       case PROFILE_BIOCHEMICAL:
       case SYNTHETIC_PROFILE_SINGLE_CYCLE:
+      case AUXILIARY_PROFILE_CORE:
         createCycleIfMissing(record);
         createOrUpdateProfile(record);
         triggerDelayedModeReplacement(record);
         break;
       case METADATA:
+      case AUXILIARY_METADATA:
         createOrUpdateMetadata(record);
         break;
       case PROFILE_MULTI_CYCLE:
@@ -436,9 +443,11 @@ class Updater {
         createOrUpdateBioTrajectory(record);
         break;
       case TRAJECTORY:
+      case AUXILIARY_TRAJECTORY:
         createOrUpdateTrajectory(record);
         break;
       case TECHNICAL_DATA:
+      case AUXILIARY_TECHNICAL_DATA:
         createOrUpdateTechnical(record);
         break;
       default:
@@ -449,6 +458,7 @@ class Updater {
   private void createOrUpdateTechnical(MetadataRecord record) {
     String floatId = getFloatId(record);
     String file = Objects.requireNonNull(record.getFile());
+    String fileName = Objects.requireNonNull(record.getFileName());
     try (EntityManager em = entityManagerFactory.createEntityManager()) {
       EntityTransaction tx = em.getTransaction();
       tx.begin();
@@ -460,9 +470,11 @@ class Updater {
         if (add) {
           entity = new ArgoFloatTechnicalInfoEntity();
           entity.setFilePath(file);
+          entity.setFileName(fileName);
           entity.setArgoFloat(floatEntity);
         }
 
+        entity.setFileType(record.getFileType().toString());
         entity.setInstitution(record.getInstitution());
         entity.setDateUpdate(record.getDateUpdate() == null ? null : record.getDateUpdate().atOffset(ZoneOffset.UTC).toZonedDateTime());
 
@@ -483,6 +495,7 @@ class Updater {
   private void createOrUpdateTrajectory(MetadataRecord record) {
     String floatId = getFloatId(record);
     String file = Objects.requireNonNull(record.getFile());
+    String fileName = Objects.requireNonNull(record.getFileName());
     try (EntityManager em = entityManagerFactory.createEntityManager()) {
       EntityTransaction tx = em.getTransaction();
       tx.begin();
@@ -494,9 +507,11 @@ class Updater {
         if (add) {
           entity = new ArgoFloatTrajectoryEntity();
           entity.setFilePath(file);
+          entity.setFileName(fileName);
           entity.setArgoFloat(floatEntity);
         }
 
+        entity.setFileType(record.getFileType().toString());
         entity.setProfilerType(record.getProfilerType());
         entity.setInstitution(record.getInstitution());
         entity.setDateUpdate(record.getDateUpdate() == null ? null : record.getDateUpdate().atOffset(ZoneOffset.UTC).toZonedDateTime());

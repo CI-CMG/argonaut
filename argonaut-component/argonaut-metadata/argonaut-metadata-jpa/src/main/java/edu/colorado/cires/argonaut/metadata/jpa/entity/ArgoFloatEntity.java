@@ -40,8 +40,8 @@ public class ArgoFloatEntity {
   @OneToMany(mappedBy = "argoFloat", cascade = {CascadeType.DETACH, CascadeType.REFRESH})
   private List<ArgoFloatCycleEntity> cycles = new ArrayList<>();
 
-  @OneToOne(mappedBy = "argoFloat")
-  private ArgoFloatMetadataEntity metadata;
+  @OneToMany(mappedBy = "argoFloat", cascade = {CascadeType.DETACH, CascadeType.REFRESH})
+  private List<ArgoFloatMetadataEntity> metadatas;
 
   @OneToOne(mappedBy = "argoFloat")
   private ArgonautProfileMergeFileEntity profileMerge;
@@ -74,12 +74,12 @@ public class ArgoFloatEntity {
     this.argoDac = dac;
   }
 
-  public ArgoFloatMetadataEntity getMetadata() {
-    return metadata;
+  public List<ArgoFloatMetadataEntity> getMetadatas() {
+    return metadatas;
   }
 
-  public void setMetadata(ArgoFloatMetadataEntity metadata) {
-    this.metadata = metadata;
+  public void setMetadatas(List<ArgoFloatMetadataEntity> metadatas) {
+    this.metadatas = metadatas;
   }
 
   public List<ArgoFloatCycleEntity> getCycles() {

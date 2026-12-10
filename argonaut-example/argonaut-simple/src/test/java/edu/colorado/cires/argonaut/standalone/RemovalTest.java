@@ -7,6 +7,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import edu.colorado.cires.argonaut.audit.jpa.entity.ArgonautAuditEntity;
+import edu.colorado.cires.argonaut.metadata.jpa.entity.ArgoFloatMetadataEntity;
+import edu.colorado.cires.argonaut.metadata.jpa.entity.ArgoFloatTechnicalInfoEntity;
+import edu.colorado.cires.argonaut.metadata.jpa.entity.ArgoFloatTrajectoryEntity;
 import edu.colorado.cires.argonaut.metadata.jpa.entity.ArgonautFileRemovedTimeEntity;
 import edu.colorado.cires.argonaut.metadata.jpa.entity.ArgoFloatProfileEntity;
 import jakarta.persistence.EntityManager;
@@ -27,6 +30,7 @@ import java.util.stream.Collectors;
 import org.apache.camel.test.spring.junit5.CamelSpringTest;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -247,6 +251,350 @@ public class RemovalTest {
     assertTrue(Files.exists(TestDataContext.submissionDir.resolve("dac/aoml/processed/2026-02-20T01:02:03Z/reject/coriolis_removal.txt")));
     assertFalse(Files.exists(TestDataContext.submissionDir.resolve("dac/aoml/processed/2026-02-20T01:02:03Z/coriolis_removal.txt")));
 
+
+  }
+
+
+  @Test
+  public void testAuxRemoval() throws Exception {
+
+    Files.createDirectories(TestDataContext.workDir.resolve("temp"));
+
+    List<Path> submissions = Arrays.asList(
+        Paths.get("src/test/resources/aux/aoml/1901613/1901613_tech_aux.html"),
+        Paths.get("src/test/resources/aux/incois/6990679/6990679_Rtraj_aux.nc"),
+        Paths.get("src/test/resources/aux/meds/4902559/profiles/R4902559_001D_aux.nc"),
+        Paths.get("src/test/resources/aux/meds/4902728/4902728_meta_aux.nc")
+    );
+
+    // copy before moving to prevent state where file is picked up halfway
+    for (Path file : submissions) {
+      Path tempFile = TestDataContext.workDir.resolve("temp").resolve(file.getFileName());
+      Files.copy(file, tempFile);
+      String dac = file.getName(4).toString();
+      Files.move(tempFile, TestDataContext.submissionDacDir.resolve(dac).resolve("submit").resolve(file.getFileName()));
+    }
+
+    await().pollInterval(Duration.ofSeconds(10)).atMost(Duration.ofMinutes(1)).untilAsserted(() -> {
+
+      submissions.stream().map(path -> path.subpath(4, path.getNameCount()).toString()).forEach(path -> {
+        if (path.contains("profiles")) {
+          try (EntityManager em = entityManagerFactory.createEntityManager()) {
+            ArgoFloatProfileEntity profile = em.find(ArgoFloatProfileEntity.class, path);
+            assertNotNull(profile, "missing " + path);
+            assertEquals("ACTIVE", profile.getFileStatus());
+            assertEquals("AUXILIARY_PROFILE_CORE", profile.getFileType());
+          }
+        } else if (path.contains("meta")) {
+          try (EntityManager em = entityManagerFactory.createEntityManager()) {
+            ArgoFloatMetadataEntity entity = em.find(ArgoFloatMetadataEntity.class, path);
+            assertNotNull(entity, "missing " + path);
+            assertEquals("ACTIVE", entity.getFileStatus());
+            assertEquals("AUXILIARY_METADATA", entity.getFileType());
+          }
+        } else if (path.contains("traj")) {
+          try (EntityManager em = entityManagerFactory.createEntityManager()) {
+            ArgoFloatTrajectoryEntity entity = em.find(ArgoFloatTrajectoryEntity.class, path);
+            assertNotNull(entity, "missing " + path);
+            assertEquals("ACTIVE", entity.getFileStatus());
+            assertEquals("AUXILIARY_TRAJECTORY", entity.getFileType());
+          }
+        } else if (path.contains("tech")) {
+          try (EntityManager em = entityManagerFactory.createEntityManager()) {
+            ArgoFloatTechnicalInfoEntity entity = em.find(ArgoFloatTechnicalInfoEntity.class, path);
+            assertNotNull(entity, "missing " + path);
+            assertEquals("ACTIVE", entity.getFileStatus());
+            assertEquals("AUXILIARY_TECHNICAL_DATA", entity.getFileType());
+          }
+        }
+
+      });
+
+    });
+
+    submissions.stream()
+        .forEach(path -> {
+          assertTrue(Files.exists(TestDataContext.outputDir.resolve("aux").resolve(path.subpath(4, path.getNameCount()))));
+          assertTrue(Files.exists(TestDataContext.outputDir.resolve("etc/md5/aux").resolve(path.subpath(4, path.getNameCount()) + ".md5")));
+        });
+
+
+    List<Path> removalFiles = Arrays.asList(
+        Paths.get("src/test/resources/aux_removal/aoml_removal.txt"),
+        Paths.get("src/test/resources/aux_removal/incois_removal.txt"),
+        Paths.get("src/test/resources/aux_removal/meds_removal.txt")
+    );
+    // copy before moving to prevent state where file is picked up halfway
+    for (Path file : removalFiles) {
+      Path tempFile = TestDataContext.workDir.resolve("temp").resolve(file.getFileName());
+      Files.copy(file, tempFile);
+      String dac = file.getFileName().toString().split("_")[0];
+      Files.move(tempFile, TestDataContext.submissionDacDir.resolve(dac).resolve("submit").resolve(file.getFileName()));
+    }
+
+    await().pollInterval(Duration.ofSeconds(10)).atMost(Duration.ofMinutes(4)).untilAsserted(() -> {
+
+      submissions.stream().map(path -> path.subpath(4, path.getNameCount()).toString()).forEach(path -> {
+        if (path.contains("profiles")) {
+          try (EntityManager em = entityManagerFactory.createEntityManager()) {
+            ArgoFloatProfileEntity profile = em.find(ArgoFloatProfileEntity.class, path);
+            assertNotNull(profile, "missing " + path);
+            assertEquals("REMOVED", profile.getFileStatus());
+            assertEquals("AUXILIARY_PROFILE_CORE", profile.getFileType());
+          }
+        } else if (path.contains("meta")) {
+          try (EntityManager em = entityManagerFactory.createEntityManager()) {
+            ArgoFloatMetadataEntity entity = em.find(ArgoFloatMetadataEntity.class, path);
+            assertNotNull(entity, "missing " + path);
+            assertEquals("REMOVED", entity.getFileStatus());
+            assertEquals("AUXILIARY_METADATA", entity.getFileType());
+          }
+        } else if (path.contains("traj")) {
+          try (EntityManager em = entityManagerFactory.createEntityManager()) {
+            ArgoFloatTrajectoryEntity entity = em.find(ArgoFloatTrajectoryEntity.class, path);
+            assertNotNull(entity, "missing " + path);
+            assertEquals("REMOVED", entity.getFileStatus());
+            assertEquals("AUXILIARY_TRAJECTORY", entity.getFileType());
+          }
+        } else if (path.contains("tech")) {
+          try (EntityManager em = entityManagerFactory.createEntityManager()) {
+            ArgoFloatTechnicalInfoEntity entity = em.find(ArgoFloatTechnicalInfoEntity.class, path);
+            assertNotNull(entity, "missing " + path);
+            assertEquals("REMOVED", entity.getFileStatus());
+            assertEquals("AUXILIARY_TECHNICAL_DATA", entity.getFileType());
+          }
+        }
+
+    });
+    });
+
+      submissions.stream()
+          .forEach(path -> {
+            String dac = path.getName(4).toString();
+            String fileName = path.getFileName().toString();
+            assertFalse(Files.exists(TestDataContext.outputDir.resolve("aux").resolve(path.subpath(4, path.getNameCount()))));
+            assertFalse(Files.exists(TestDataContext.outputDir.resolve("etc/md5/aux").resolve(path.subpath(4, path.getNameCount()) + ".md5")));
+            assertTrue(Files.exists(TestDataContext.outputDir.resolve("etc/removed").resolve(dac).resolve(fileName)));
+            assertTrue(Files.exists(TestDataContext.outputDir.resolve("etc/removed").resolve(dac).resolve(fileName + ".md5")));
+          });
+
+    // artificially set delete time further in the past to trigger removal
+    try (EntityManager em = entityManagerFactory.createEntityManager()) {
+      EntityTransaction tx = em.getTransaction();
+      tx.begin();
+      try {
+        List<ArgonautFileRemovedTimeEntity> entities = em.createQuery("select f from ArgonautFileRemovedTimeEntity f", ArgonautFileRemovedTimeEntity.class).getResultList();
+        for (ArgonautFileRemovedTimeEntity fileRemovedTimeEntity : entities) {
+          fileRemovedTimeEntity.setRemovedTime(Instant.now().minus(100, ChronoUnit.DAYS).atZone(ZoneId.of("UTC")));
+        }
+        tx.commit();
+      } catch (Exception e) {
+        tx.rollback();
+        throw e;
+      }
+    }
+
+
+    await().pollInterval(Duration.ofSeconds(10)).atMost(Duration.ofMinutes(1)).untilAsserted(() -> {
+      submissions.stream()
+          .forEach(path -> {
+            String dac = path.getName(4).toString();
+            String fileName = path.getFileName().toString();
+            assertFalse(Files.exists(TestDataContext.outputDir.resolve("aux").resolve(path.subpath(4, path.getNameCount()))));
+            assertFalse(Files.exists(TestDataContext.outputDir.resolve("etc/md5/aux").resolve(path.subpath(4, path.getNameCount()) + ".md5")));
+            assertFalse(Files.exists(TestDataContext.outputDir.resolve("etc/removed").resolve(dac).resolve(fileName)));
+            assertFalse(Files.exists(TestDataContext.outputDir.resolve("etc/removed").resolve(dac).resolve(fileName + ".md5")));
+          });
+    });
+
+  }
+
+
+  @Test
+  public void testAuxR2DReplacement() throws Exception {
+
+    Files.createDirectories(TestDataContext.workDir.resolve("temp"));
+
+    List<Path> submissions = Arrays.asList(
+        Paths.get("src/test/resources/aux/meds/4902559/profiles/R4902559_001D_aux.nc")
+    );
+
+    // copy before moving to prevent state where file is picked up halfway
+    for (Path file : submissions) {
+      Path tempFile = TestDataContext.workDir.resolve("temp").resolve(file.getFileName());
+      Files.copy(file, tempFile);
+      String dac = file.getName(4).toString();
+      Files.move(tempFile, TestDataContext.submissionDacDir.resolve(dac).resolve("submit").resolve(file.getFileName()));
+    }
+
+    await().pollInterval(Duration.ofSeconds(10)).atMost(Duration.ofMinutes(1)).untilAsserted(() -> {
+
+      submissions.stream().map(path -> path.subpath(4, path.getNameCount()).toString()).forEach(path -> {
+        if (path.contains("profiles")) {
+          try (EntityManager em = entityManagerFactory.createEntityManager()) {
+            ArgoFloatProfileEntity profile = em.find(ArgoFloatProfileEntity.class, path);
+            assertNotNull(profile, "missing " + path);
+            assertEquals("ACTIVE", profile.getFileStatus());
+            assertEquals("AUXILIARY_PROFILE_CORE", profile.getFileType());
+          }
+        } else if (path.contains("meta")) {
+          try (EntityManager em = entityManagerFactory.createEntityManager()) {
+            ArgoFloatMetadataEntity entity = em.find(ArgoFloatMetadataEntity.class, path);
+            assertNotNull(entity, "missing " + path);
+            assertEquals("ACTIVE", entity.getFileStatus());
+            assertEquals("AUXILIARY_METADATA", entity.getFileType());
+          }
+        } else if (path.contains("traj")) {
+          try (EntityManager em = entityManagerFactory.createEntityManager()) {
+            ArgoFloatTrajectoryEntity entity = em.find(ArgoFloatTrajectoryEntity.class, path);
+            assertNotNull(entity, "missing " + path);
+            assertEquals("ACTIVE", entity.getFileStatus());
+            assertEquals("AUXILIARY_TRAJECTORY", entity.getFileType());
+          }
+        } else if (path.contains("tech")) {
+          try (EntityManager em = entityManagerFactory.createEntityManager()) {
+            ArgoFloatTechnicalInfoEntity entity = em.find(ArgoFloatTechnicalInfoEntity.class, path);
+            assertNotNull(entity, "missing " + path);
+            assertEquals("ACTIVE", entity.getFileStatus());
+            assertEquals("AUXILIARY_TECHNICAL_DATA", entity.getFileType());
+          }
+        }
+
+      });
+
+    });
+
+    submissions.stream()
+        .forEach(path -> {
+          assertTrue(Files.exists(TestDataContext.outputDir.resolve("aux").resolve(path.subpath(4, path.getNameCount()))));
+          assertTrue(Files.exists(TestDataContext.outputDir.resolve("etc/md5/aux").resolve(path.subpath(4, path.getNameCount()) + ".md5")));
+        });
+
+
+    List<Path> replacementFiles = Arrays.asList(
+        Paths.get("src/test/resources/aux/meds/4902559/profiles/D4902559_001D_aux.nc")
+    );
+    // copy before moving to prevent state where file is picked up halfway
+    for (Path file : replacementFiles) {
+      Path tempFile = TestDataContext.workDir.resolve("temp").resolve(file.getFileName());
+      Files.copy(file, tempFile);
+      String dac = file.getName(4).toString();
+      Files.move(tempFile, TestDataContext.submissionDacDir.resolve(dac).resolve("submit").resolve(file.getFileName()));
+    }
+
+    await().pollInterval(Duration.ofSeconds(10)).atMost(Duration.ofMinutes(1)).untilAsserted(() -> {
+
+      submissions.stream().map(path -> path.subpath(4, path.getNameCount()).toString()).forEach(path -> {
+        if (path.contains("profiles")) {
+          try (EntityManager em = entityManagerFactory.createEntityManager()) {
+            ArgoFloatProfileEntity profile = em.find(ArgoFloatProfileEntity.class, path);
+            assertNotNull(profile, "missing " + path);
+            assertEquals("REMOVED", profile.getFileStatus());
+            assertEquals("AUXILIARY_PROFILE_CORE", profile.getFileType());
+          }
+        } else if (path.contains("meta")) {
+          try (EntityManager em = entityManagerFactory.createEntityManager()) {
+            ArgoFloatMetadataEntity entity = em.find(ArgoFloatMetadataEntity.class, path);
+            assertNotNull(entity, "missing " + path);
+            assertEquals("REMOVED", entity.getFileStatus());
+            assertEquals("AUXILIARY_METADATA", entity.getFileType());
+          }
+        } else if (path.contains("traj")) {
+          try (EntityManager em = entityManagerFactory.createEntityManager()) {
+            ArgoFloatTrajectoryEntity entity = em.find(ArgoFloatTrajectoryEntity.class, path);
+            assertNotNull(entity, "missing " + path);
+            assertEquals("REMOVED", entity.getFileStatus());
+            assertEquals("AUXILIARY_TRAJECTORY", entity.getFileType());
+          }
+        } else if (path.contains("tech")) {
+          try (EntityManager em = entityManagerFactory.createEntityManager()) {
+            ArgoFloatTechnicalInfoEntity entity = em.find(ArgoFloatTechnicalInfoEntity.class, path);
+            assertNotNull(entity, "missing " + path);
+            assertEquals("REMOVED", entity.getFileStatus());
+            assertEquals("AUXILIARY_TECHNICAL_DATA", entity.getFileType());
+          }
+        }
+
+      });
+
+      replacementFiles.stream().map(path -> path.subpath(4, path.getNameCount()).toString()).forEach(path -> {
+        if (path.contains("profiles")) {
+          try (EntityManager em = entityManagerFactory.createEntityManager()) {
+            ArgoFloatProfileEntity profile = em.find(ArgoFloatProfileEntity.class, path);
+            assertNotNull(profile, "missing " + path);
+            assertEquals("ACTIVE", profile.getFileStatus());
+            assertEquals("AUXILIARY_PROFILE_CORE", profile.getFileType());
+          }
+        } else if (path.contains("meta")) {
+          try (EntityManager em = entityManagerFactory.createEntityManager()) {
+            ArgoFloatMetadataEntity entity = em.find(ArgoFloatMetadataEntity.class, path);
+            assertNotNull(entity, "missing " + path);
+            assertEquals("ACTIVE", entity.getFileStatus());
+            assertEquals("AUXILIARY_METADATA", entity.getFileType());
+          }
+        } else if (path.contains("traj")) {
+          try (EntityManager em = entityManagerFactory.createEntityManager()) {
+            ArgoFloatTrajectoryEntity entity = em.find(ArgoFloatTrajectoryEntity.class, path);
+            assertNotNull(entity, "missing " + path);
+            assertEquals("ACTIVE", entity.getFileStatus());
+            assertEquals("AUXILIARY_TRAJECTORY", entity.getFileType());
+          }
+        } else if (path.contains("tech")) {
+          try (EntityManager em = entityManagerFactory.createEntityManager()) {
+            ArgoFloatTechnicalInfoEntity entity = em.find(ArgoFloatTechnicalInfoEntity.class, path);
+            assertNotNull(entity, "missing " + path);
+            assertEquals("ACTIVE", entity.getFileStatus());
+            assertEquals("AUXILIARY_TECHNICAL_DATA", entity.getFileType());
+          }
+        }
+
+      });
+    });
+
+    submissions.stream()
+        .forEach(path -> {
+          String dac = path.getName(4).toString();
+          String fileName = path.getFileName().toString();
+          assertFalse(Files.exists(TestDataContext.outputDir.resolve("aux").resolve(path.subpath(4, path.getNameCount()))));
+          assertFalse(Files.exists(TestDataContext.outputDir.resolve("etc/md5/aux").resolve(path.subpath(4, path.getNameCount()) + ".md5")));
+          assertTrue(Files.exists(TestDataContext.outputDir.resolve("etc/removed").resolve(dac).resolve(fileName)));
+          assertTrue(Files.exists(TestDataContext.outputDir.resolve("etc/removed").resolve(dac).resolve(fileName + ".md5")));
+        });
+
+    replacementFiles.stream()
+        .forEach(path -> {
+          assertTrue(Files.exists(TestDataContext.outputDir.resolve("aux").resolve(path.subpath(4, path.getNameCount()))));
+          assertTrue(Files.exists(TestDataContext.outputDir.resolve("etc/md5/aux").resolve(path.subpath(4, path.getNameCount()) + ".md5")));
+        });
+
+    // artificially set delete time further in the past to trigger removal
+    try (EntityManager em = entityManagerFactory.createEntityManager()) {
+      EntityTransaction tx = em.getTransaction();
+      tx.begin();
+      try {
+        List<ArgonautFileRemovedTimeEntity> entities = em.createQuery("select f from ArgonautFileRemovedTimeEntity f", ArgonautFileRemovedTimeEntity.class).getResultList();
+        for (ArgonautFileRemovedTimeEntity fileRemovedTimeEntity : entities) {
+          fileRemovedTimeEntity.setRemovedTime(Instant.now().minus(100, ChronoUnit.DAYS).atZone(ZoneId.of("UTC")));
+        }
+        tx.commit();
+      } catch (Exception e) {
+        tx.rollback();
+        throw e;
+      }
+    }
+
+
+    await().pollInterval(Duration.ofSeconds(10)).atMost(Duration.ofMinutes(1)).untilAsserted(() -> {
+      submissions.stream()
+          .forEach(path -> {
+            String dac = path.getName(4).toString();
+            String fileName = path.getFileName().toString();
+            assertFalse(Files.exists(TestDataContext.outputDir.resolve("aux").resolve(path.subpath(4, path.getNameCount()))));
+            assertFalse(Files.exists(TestDataContext.outputDir.resolve("etc/md5/aux").resolve(path.subpath(4, path.getNameCount()) + ".md5")));
+            assertFalse(Files.exists(TestDataContext.outputDir.resolve("etc/removed").resolve(dac).resolve(fileName)));
+            assertFalse(Files.exists(TestDataContext.outputDir.resolve("etc/removed").resolve(dac).resolve(fileName + ".md5")));
+          });
+    });
 
   }
 

@@ -44,7 +44,11 @@ class Finder {
       ArgoFileType.PROFILE_CORE,
       ArgoFileType.PROFILE_BIOCHEMICAL,
       ArgoFileType.TRAJECTORY,
-      ArgoFileType.TECHNICAL_DATA
+      ArgoFileType.TECHNICAL_DATA,
+      ArgoFileType.AUXILIARY_METADATA,
+      ArgoFileType.AUXILIARY_PROFILE_CORE,
+      ArgoFileType.AUXILIARY_TRAJECTORY,
+      ArgoFileType.AUXILIARY_TECHNICAL_DATA
   );
 
   private final EntityManagerFactory entityManagerFactory;
@@ -54,7 +58,7 @@ class Finder {
   }
 
   Optional<MetadataRecord> findByFile(String file, boolean includeRemoved) {
-    if (file.endsWith("_meta.nc")) {
+    if (file.endsWith("_meta.nc") || file.contains("_meta_aux.")) {
       try (EntityManager em = entityManagerFactory.createEntityManager()) {
         ArgoFloatMetadataEntity result;
         if (includeRemoved) {
@@ -70,7 +74,7 @@ class Finder {
         }
 
         return Optional.of(MetadataRecord.builder()
-            .withFileType(ArgoFileType.METADATA)
+            .withFileType(ArgoFileType.valueOf(result.getFileType()))
             .withDac(result.getArgoFloat().getArgoDac().getDacName())
             .withFile(result.getFile())
             .withFileName(result.getFileName())
@@ -87,13 +91,10 @@ class Finder {
             .withProfilerType(result.getProfilerType())
             .withInstitution(result.getInstitution())
             .withDateUpdate(result.getDateUpdate() == null ? null : result.getDateUpdate().toInstant())
-            // TODO fix me
-//            .withParameters(result.getParameters())
             .withParameterDataMode(result.getParameterDataMode())
             .withActionTimestamp(result.getLastUpdatedTime().toInstant())
             .build());
       }
-      //TODO traj, etc
     } else if (file.contains("profile")) {
       try (EntityManager em = entityManagerFactory.createEntityManager()) {
         ArgoFloatProfileEntity result;
@@ -134,7 +135,7 @@ class Finder {
             .withActionTimestamp(result.getLastUpdatedTime().toInstant())
             .build());
       }
-    } else if (file.endsWith("traj.nc")) {
+    } else if (file.endsWith("traj.nc") || file.contains("_traj_aux.")) {
       try (EntityManager em = entityManagerFactory.createEntityManager()) {
         ArgoFloatTrajectoryEntity result;
         if (includeRemoved) {
@@ -150,7 +151,7 @@ class Finder {
         }
         return Optional.of(fromTrajectoryEntity(result));
       }
-    } else if (file.endsWith("tech.nc")) {
+    } else if (file.endsWith("tech.nc") || file.contains("_tech_aux.")) {
       try (EntityManager em = entityManagerFactory.createEntityManager()) {
         ArgoFloatTechnicalInfoEntity result;
         if (includeRemoved) {
@@ -318,11 +319,14 @@ class Finder {
     try (EntityManager em = entityManagerFactory.createEntityManager()) {
       long count = em.createQuery(
           """
-                 SELECT COUNT(DISTINCT profile.argoFloatCycle.id) FROM ArgoFloatProfileEntity profile
+                 SELECT COUNT(DISTINCT profile.argoFloatCycle.id) FROM ArgoFloatProfileEntity profile 
+                           JOIN profile.argoFloatCycle floatCycle
+                           JOIN floatCycle.argoFloat float
+                           JOIN float.metadatas metadata
                            WHERE
                            (
                              profile.fileStatus = 'ACTIVE'
-                             AND profile.argoFloatCycle.argoFloat.metadata.fileStatus = 'ACTIVE'
+                             AND metadata.fileStatus = 'ACTIVE' AND metadata.fileType = 'METADATA'
                              AND (
                                     (
                                       profile.fileType = 'PROFILE_BIOCHEMICAL' 
@@ -344,7 +348,8 @@ class Finder {
                              (profile.fileType = 'PROFILE_BIOCHEMICAL' OR profile.fileType = 'PROFILE_CORE' )
                              AND profile.fileStatus = 'ACTIVE'
                              AND profile.syntheticMergeTime IS NOT NULL
-                             AND NOT profile.argoFloatCycle.argoFloat.metadata.fileStatus = 'ACTIVE'
+                             AND metadata.fileType = 'METADATA'
+                             AND NOT metadata.fileStatus = 'ACTIVE'
                            )
               """, Long.class).getSingleResult();
 
@@ -356,10 +361,13 @@ class Finder {
       List<String> cycleIds = em.createQuery(
               """
                      SELECT DISTINCT profile.argoFloatCycle.id cid FROM ArgoFloatProfileEntity profile
+                           JOIN profile.argoFloatCycle floatCycle
+                           JOIN floatCycle.argoFloat float
+                           JOIN float.metadatas metadata
                          WHERE
                            (
                              profile.fileStatus = 'ACTIVE'
-                             AND profile.argoFloatCycle.argoFloat.metadata.fileStatus = 'ACTIVE'
+                             AND metadata.fileStatus = 'ACTIVE' AND metadata.fileType = 'METADATA'
                              AND (
                                     (
                                       profile.fileType = 'PROFILE_BIOCHEMICAL' 
@@ -381,7 +389,8 @@ class Finder {
                              (profile.fileType = 'PROFILE_BIOCHEMICAL' OR profile.fileType = 'PROFILE_CORE' )
                              AND profile.fileStatus = 'ACTIVE'
                              AND profile.syntheticMergeTime IS NOT NULL
-                             AND NOT profile.argoFloatCycle.argoFloat.metadata.fileStatus = 'ACTIVE'
+                             AND metadata.fileType = 'METADATA'
+                             AND NOT metadata.fileStatus = 'ACTIVE'
                            )
                      order by cid
                   """, String.class)
@@ -408,8 +417,7 @@ class Finder {
 
   private static List<MetadataRecord> getSyntheticMergeFiles(ArgoFloatCycleEntity cycle) {
     List<MetadataRecord> result = new LinkedList<>();
-    ArgoFloatMetadataEntity metadataFileEntity = cycle.getArgoFloat().getMetadata();
-    if (metadataFileEntity != null) {
+    cycle.getArgoFloat().getMetadatas().stream().filter(md -> md.getFileType().equals("METADATA")).findFirst().ifPresent( metadataFileEntity -> {
       result.add(MetadataRecord.builder()
           .withFileType(ArgoFileType.METADATA)
           .withFileName(metadataFileEntity.getFileName())
@@ -417,7 +425,7 @@ class Finder {
           .withFileStatus(FileStatus.valueOf(metadataFileEntity.getFileStatus()))
           .withDate(metadataFileEntity.getMetadataDate() == null ? null : metadataFileEntity.getMetadataDate().toInstant())
           .build());
-    }
+    });
     List<MetadataRecord> profileList = new LinkedList<>();
     for (ArgoFloatProfileEntity profile : cycle.getProfiles()) {
       if (ArgoFileType.PROFILE_CORE.toString().equals(profile.getFileType()) || ArgoFileType.PROFILE_BIOCHEMICAL.toString().equals(profile.getFileType())) {
@@ -474,25 +482,51 @@ class Finder {
             String floatId = null;
             MetadataRecord fileInfo = null;
             if (frt.getArgoFloatMetadata() != null) {
-              dac = frt.getArgoFloatMetadata().getArgoFloat().getArgoDac().getDacName();
-              floatId = frt.getArgoFloatMetadata().getArgoFloat().getFloatId();
+              ArgoFloatMetadataEntity entity = frt.getArgoFloatMetadata();
+              dac = entity.getArgoFloat().getArgoDac().getDacName();
+              floatId = entity.getArgoFloat().getFloatId();
               fileInfo = MetadataRecord.builder()
-                  .withFileName(frt.getArgoFloatMetadata().getFileName())
-                  .withFile(frt.getArgoFloatMetadata().getFile())
-                  .withFileStatus(FileStatus.valueOf(frt.getArgoFloatMetadata().getFileStatus()))
-                  .withDate(frt.getArgoFloatMetadata().getMetadataDate() == null ? null : frt.getArgoFloatMetadata().getMetadataDate().toInstant())
-                  .withFileType(ArgoFileType.METADATA)
+                  .withFileName(entity.getFileName())
+                  .withFile(entity.getFile())
+                  .withFileStatus(FileStatus.valueOf(entity.getFileStatus()))
+                  .withDate(entity.getMetadataDate() == null ? null : entity.getMetadataDate().toInstant())
+                  .withFileType(ArgoFileType.valueOf(entity.getFileType()))
                   .withActionTimestamp(frt.getRemovedTime().toInstant())
                   .build();
             } else if(frt.getArgoFloatProfile() != null) {
-              dac = frt.getArgoFloatProfile().getArgoFloatCycle().getArgoFloat().getArgoDac().getDacName();
+              ArgoFloatProfileEntity entity = frt.getArgoFloatProfile();
+              dac = entity.getArgoFloatCycle().getArgoFloat().getArgoDac().getDacName();
               floatId = frt.getArgoFloatProfile().getArgoFloatCycle().getArgoFloat().getFloatId();
               fileInfo = MetadataRecord.builder()
-                  .withFileName(frt.getArgoFloatProfile().getFileName())
-                  .withFile(frt.getArgoFloatProfile().getFilePath())
-                  .withFileStatus(FileStatus.valueOf(frt.getArgoFloatProfile().getFileStatus()))
-                  .withDate(frt.getArgoFloatProfile().getProfileDate() == null ? null : frt.getArgoFloatProfile().getProfileDate().toInstant())
-                  .withFileType(ArgoFileType.valueOf(frt.getArgoFloatProfile().getFileType()))
+                  .withFileName(entity.getFileName())
+                  .withFile(entity.getFilePath())
+                  .withFileStatus(FileStatus.valueOf(entity.getFileStatus()))
+                  .withDate(entity.getProfileDate() == null ? null : entity.getProfileDate().toInstant())
+                  .withFileType(ArgoFileType.valueOf(entity.getFileType()))
+                  .withActionTimestamp(frt.getRemovedTime().toInstant())
+                  .build();
+            } else if(frt.getArgoTechnicalInfo() != null) {
+              ArgoFloatTechnicalInfoEntity entity = frt.getArgoTechnicalInfo();
+              dac = entity.getArgoFloat().getArgoDac().getDacName();
+              floatId = entity.getArgoFloat().getFloatId();
+              fileInfo = MetadataRecord.builder()
+                  .withFileName(entity.getFileName())
+                  .withFile(entity.getFilePath())
+                  .withFileStatus(FileStatus.valueOf(entity.getFileStatus()))
+//                  .withDate(entity.getProfileDate() == null ? null : frt.getArgoFloatProfile().getProfileDate().toInstant())
+                  .withFileType(ArgoFileType.valueOf(entity.getFileType()))
+                  .withActionTimestamp(frt.getRemovedTime().toInstant())
+                  .build();
+            } else if(frt.getArgoTrajectory() != null) {
+              ArgoFloatTrajectoryEntity entity = frt.getArgoTrajectory();
+              dac = entity.getArgoFloat().getArgoDac().getDacName();
+              floatId = entity.getArgoFloat().getFloatId();
+              fileInfo = MetadataRecord.builder()
+                  .withFileName(entity.getFileName())
+                  .withFile(entity.getFilePath())
+                  .withFileStatus(FileStatus.valueOf(entity.getFileStatus()))
+//                  .withDate(entity.getProfileDate() == null ? null : frt.getArgoFloatProfile().getProfileDate().toInstant())
+                  .withFileType(ArgoFileType.valueOf(entity.getFileType()))
                   .withActionTimestamp(frt.getRemovedTime().toInstant())
                   .build();
             }
@@ -691,13 +725,13 @@ class Finder {
     try (EntityManager em = entityManagerFactory.createEntityManager()) {
       long count = em.createQuery("""
       SELECT COUNT(t.filePath) FROM ArgoFloatTechnicalInfoEntity t
-      WHERE t.fileStatus = 'ACTIVE'
+      WHERE t.fileStatus = 'ACTIVE' AND t.fileType = 'TECHNICAL_DATA'
       """, Long.class)
         .getSingleResult();
 
       List<ArgoFloatTechnicalInfoEntity> pageResults = em.createQuery("""
       SELECT t FROM ArgoFloatTechnicalInfoEntity t
-      WHERE t.fileStatus = 'ACTIVE'
+      WHERE t.fileStatus = 'ACTIVE' AND t.fileType = 'TECHNICAL_DATA'
       ORDER BY t.filePath
       """, ArgoFloatTechnicalInfoEntity.class)
         .setMaxResults(indexPageRequest.getPageSize())
@@ -710,8 +744,9 @@ class Finder {
 
   private static MetadataRecord fromTechnicalEntity(ArgoFloatTechnicalInfoEntity technicalFile) {
     return MetadataRecord.builder()
-      .withFileType(ArgoFileType.TECHNICAL_DATA)
+      .withFileType(ArgoFileType.valueOf(technicalFile.getFileType()))
       .withFile(technicalFile.getFilePath())
+      .withFileName(technicalFile.getFileName())
       .withDac(technicalFile.getArgoFloat().getArgoDac().getDacName())
       .withFloatId(technicalFile.getArgoFloat().getFloatId())
       .withInstitution(technicalFile.getInstitution())
@@ -723,13 +758,13 @@ class Finder {
     try (EntityManager em = entityManagerFactory.createEntityManager()) {
       long count = em.createQuery("""
       SELECT COUNT(t.filePath) FROM ArgoFloatTrajectoryEntity t
-      WHERE t.fileStatus = 'ACTIVE'
+      WHERE t.fileStatus = 'ACTIVE' AND t.fileType = 'TRAJECTORY'
       """, Long.class)
         .getSingleResult();
 
       List<ArgoFloatTrajectoryEntity> pageResults = em.createQuery("""
       SELECT t FROM ArgoFloatTrajectoryEntity t
-      WHERE t.fileStatus = 'ACTIVE'
+      WHERE t.fileStatus = 'ACTIVE' AND t.fileType = 'TRAJECTORY'
       ORDER BY t.filePath
       """, ArgoFloatTrajectoryEntity.class)
         .setMaxResults(indexPageRequest.getPageSize())
@@ -742,8 +777,9 @@ class Finder {
 
   private static MetadataRecord fromTrajectoryEntity(ArgoFloatTrajectoryEntity trajectoryFile) {
     return MetadataRecord.builder()
-      .withFileType(ArgoFileType.TRAJECTORY)
+      .withFileType(ArgoFileType.valueOf(trajectoryFile.getFileType()))
       .withFile(trajectoryFile.getFilePath())
+      .withFileName(trajectoryFile.getFileName())
       .withDac(trajectoryFile.getArgoFloat().getArgoDac().getDacName())
       .withFloatId(trajectoryFile.getArgoFloat().getFloatId())
       .withProfilerType(trajectoryFile.getProfilerType())
@@ -817,16 +853,16 @@ class Finder {
       long count = em.createQuery( //  AND m.fileType = 'METADATA'
       """
                 SELECT COUNT(m) FROM ArgoFloatMetadataEntity m
-                WHERE m.fileStatus = 'ACTIVE'
+                WHERE m.fileStatus = 'ACTIVE' AND m.fileType = 'METADATA'
               """, Long.class)
               .getSingleResult();
 
       // //                            ORDER BY profile.filePath
       List<ArgoFloatMetadataEntity> pageResults = em.createQuery( //  AND profile.fileType = 'METADATA'
                       """
-                            SELECT p FROM ArgoFloatMetadataEntity p
-                            WHERE p.fileStatus = 'ACTIVE'
-                            ORDER BY p.file
+                            SELECT m FROM ArgoFloatMetadataEntity m
+                            WHERE m.fileStatus = 'ACTIVE' AND m.fileType = 'METADATA'
+                            ORDER BY m.file
                           """, ArgoFloatMetadataEntity.class)
               .setMaxResults(pageRequest.getPageSize())
               .setFirstResult((pageRequest.getPageNumber() - 1) * pageRequest.getPageSize())
@@ -842,7 +878,7 @@ class Finder {
       long count = em.createQuery(
                       """
                                 SELECT COUNT(m.file) FROM ArgoFloatMetadataEntity m
-                                WHERE m.fileStatus = ?1 AND m.dateUpdate >= ?2
+                                WHERE m.fileType = 'METADATA' AND m.fileStatus = ?1 AND m.dateUpdate >= ?2
                               """, Long.class)
               .setParameter(1, "ACTIVE")
               .setParameter(2, oneWeekAgo)
@@ -850,9 +886,9 @@ class Finder {
 
       List<ArgoFloatMetadataEntity> pageResults = em.createQuery(
           """
-                SELECT p FROM ArgoFloatMetadataEntity p
-                WHERE p.fileStatus = ?1 AND p.dateUpdate >= ?2
-                ORDER BY p.file
+                SELECT m FROM ArgoFloatMetadataEntity m
+                WHERE m.fileType = 'METADATA' AND m.fileStatus = ?1 AND m.dateUpdate >= ?2
+                ORDER BY m.file
               """, ArgoFloatMetadataEntity.class)
               .setParameter(1, "ACTIVE")
               .setParameter(2, oneWeekAgo)

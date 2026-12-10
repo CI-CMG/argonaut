@@ -72,6 +72,20 @@ class Remover {
   private static void removeTrajectory(EntityManager em, MetadataRecord record) {
     ArgoFloatTrajectoryEntity existing = em.find(ArgoFloatTrajectoryEntity.class, record.getFile(), LockModeType.OPTIMISTIC);
     if (existing != null) {
+      if (!FileStatus.REMOVED.name().equals(existing.getFileStatus())) {
+        List<ArgonautFileRemovedTimeEntity> frts = em.createQuery("SELECT frt FROM ArgonautFileRemovedTimeEntity frt WHERE frt.argoTrajectory = :traj",
+                ArgonautFileRemovedTimeEntity.class)
+            .setParameter("traj", existing)
+            .getResultList();
+        if (frts.isEmpty()) {
+          ArgonautFileRemovedTimeEntity frt = new ArgonautFileRemovedTimeEntity();
+          frt.setRemovedTime(record.getActionTimestamp().atOffset(ZoneOffset.UTC).toZonedDateTime());
+          frt.setArgoTrajectory(existing);
+          frt.setFileType(ArgoFileType.TRAJECTORY.toString());
+          frt.setId(UUID.randomUUID());
+          em.persist(frt);
+        }
+      }
       existing.setFileStatus(FileStatus.REMOVED.name());
       existing.setLastUpdatedTime(record.getActionTimestamp().atOffset(ZoneOffset.UTC).toZonedDateTime());
     }
@@ -80,6 +94,20 @@ class Remover {
   private static void removeTechnical(EntityManager em, MetadataRecord record) {
     ArgoFloatTechnicalInfoEntity existing = em.find(ArgoFloatTechnicalInfoEntity.class, record.getFile(), LockModeType.OPTIMISTIC);
     if (existing != null) {
+      if (!FileStatus.REMOVED.name().equals(existing.getFileStatus())) {
+        List<ArgonautFileRemovedTimeEntity> frts = em.createQuery("SELECT frt FROM ArgonautFileRemovedTimeEntity frt WHERE frt.argoTechnicalInfo = :tech",
+                ArgonautFileRemovedTimeEntity.class)
+            .setParameter("tech", existing)
+            .getResultList();
+        if (frts.isEmpty()) {
+          ArgonautFileRemovedTimeEntity frt = new ArgonautFileRemovedTimeEntity();
+          frt.setRemovedTime(record.getActionTimestamp().atOffset(ZoneOffset.UTC).toZonedDateTime());
+          frt.setArgoTechnicalInfo(existing);
+          frt.setFileType(ArgoFileType.TECHNICAL_DATA.toString());
+          frt.setId(UUID.randomUUID());
+          em.persist(frt);
+        }
+      }
       existing.setFileStatus(FileStatus.REMOVED.name());
       existing.setLastUpdatedTime(record.getActionTimestamp().atOffset(ZoneOffset.UTC).toZonedDateTime());
     }
@@ -99,15 +127,19 @@ class Remover {
       case PROFILE_CORE:
       case PROFILE_BIOCHEMICAL:
       case SYNTHETIC_PROFILE_SINGLE_CYCLE:
+      case AUXILIARY_PROFILE_CORE:
         removeProfile(em, record);
         break;
       case METADATA:
+      case AUXILIARY_METADATA:
         removeMetadata(em, record);
         break;
       case TRAJECTORY:
+      case AUXILIARY_TRAJECTORY:
         removeTrajectory(em, record);
         break;
       case TECHNICAL_DATA:
+      case AUXILIARY_TECHNICAL_DATA:
         removeTechnical(em, record);
         break;
       case PROFILE_MULTI_CYCLE:
@@ -172,15 +204,19 @@ class Remover {
     switch (record.getFileType()) {
       case PROFILE_CORE:
       case PROFILE_BIOCHEMICAL:
+      case AUXILIARY_PROFILE_CORE:
         deleteProfile(em, record);
         break;
       case TRAJECTORY:
+      case AUXILIARY_TRAJECTORY:
         deleteTrajectory(em, record);
         break;
       case TECHNICAL_DATA:
+      case AUXILIARY_TECHNICAL_DATA:
         deleteTechnical(em, record);
         break;
       case METADATA:
+      case AUXILIARY_METADATA:
         deleteMetadata(em, record);
         break;
       default:

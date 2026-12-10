@@ -88,7 +88,7 @@ public class ArgoFloatProfileEntity {
   private ZonedDateTime geoMergeTime;
   @Column(name = "last_updated_time", nullable = false)
   private ZonedDateTime lastUpdatedTime;
-  @Column(name = "file_name", nullable = false, length = 20)
+  @Column(name = "file_name", nullable = false, length = 30)
   private String fileName;
   @Column(name = "latest_merge_file_name", length = 9)
   private String latestMergeFileName;
