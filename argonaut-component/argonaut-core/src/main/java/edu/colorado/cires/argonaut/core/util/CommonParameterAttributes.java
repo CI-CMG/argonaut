@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.regex.Matcher;
@@ -98,6 +99,12 @@ public final class CommonParameterAttributes {
       return "Z";
     }
 
+    @Override
+    public String getSensor() {
+      return "CTD_PRES";
+    }
+
+
   };
 
   /*
@@ -153,6 +160,10 @@ public final class CommonParameterAttributes {
       return 0.1f;
     }
 
+    @Override
+    public String getSensor() {
+      return "CTD_PRES";
+    }
   };
 
   /*
@@ -214,6 +225,11 @@ public final class CommonParameterAttributes {
     public Float getResolution() {
       return 0.001f;
     }
+
+    @Override
+    public String getSensor() {
+      return "CTD_TEMP";
+    }
   };
 
   /*
@@ -268,6 +284,11 @@ public final class CommonParameterAttributes {
     public Float getResolution() {
       return 0.001f;
     }
+
+    @Override
+    public String getSensor() {
+      return "CTD_TEMP";
+    }
   };
 
   /*
@@ -321,6 +342,11 @@ public final class CommonParameterAttributes {
     @Override
     public Float getResolution() {
       return 0.001f;
+    }
+
+    @Override
+    public String getSensor() {
+      return "CTD_TEMP";
     }
   };
 
@@ -384,6 +410,12 @@ public final class CommonParameterAttributes {
       return 0.001f;
     }
 
+    @Override
+    public String getSensor() {
+      return "OPTODE_DOXY"; // or IDO_DOXY
+    }
+
+
   };
 
   /*
@@ -446,6 +478,11 @@ public final class CommonParameterAttributes {
     public Float getResolution() {
       return 0.001f;
     }
+
+    @Override
+    public String getSensor() {
+      return "CTD_CNDC";
+    }
   };
 
   /*
@@ -500,6 +537,11 @@ public final class CommonParameterAttributes {
     @Override
     public Float getResolution() {
       return 0.001f;
+    }
+
+    @Override
+    public String getSensor() {
+      return "CTD_CNDC";
     }
   };
 
@@ -557,6 +599,11 @@ public final class CommonParameterAttributes {
     public Float getResolution() {
       return 0.001f;
     }
+
+    @Override
+    public String getSensor() {
+      return "CTD_CNDC";
+    }
   };
 
   /*
@@ -608,6 +655,11 @@ public final class CommonParameterAttributes {
     @Override
     public Float getResolution() {
       return 0.001f;
+    }
+
+    @Override
+    public String getSensor() {
+      return "RADIOMETER_PAR";
     }
 
   };
@@ -662,6 +714,11 @@ public final class CommonParameterAttributes {
       return 0.01f;
     }
 
+    @Override
+    public String getSensor() {
+      return "SPECTROPHOTOMETER_NITRATE";
+    }
+
   };
 
   /*
@@ -707,6 +764,11 @@ public final class CommonParameterAttributes {
     @Override
     public Float getResolution() {
       return 0.0001f;
+    }
+
+    @Override
+    public String getSensor() {
+      return "TRANSISTOR_PH";
     }
 
   };
@@ -756,6 +818,12 @@ public final class CommonParameterAttributes {
       return 0.1f;
     }
 
+    @Override
+    public String getSensor() {
+      return "TRANSMISSOMETER_CP" + diNum;
+    }
+
+
   };
 
 
@@ -804,6 +872,10 @@ public final class CommonParameterAttributes {
       return 0.1f;
     }
 
+    @Override
+    public String getSensor() {
+      return "TRANSMISSOMETER_CP" + diNum;
+    }
   };
 
 
@@ -834,6 +906,10 @@ public final class CommonParameterAttributes {
       return 1f;
     }
 
+    @Override
+    public String getSensor() {
+      return "TRANSMISSOMETER_CP" + diNum;
+    }
   };
 
   /*
@@ -879,6 +955,11 @@ public final class CommonParameterAttributes {
     @Override
     public Float getResolution() {
       return 0.001f;
+    }
+
+    @Override
+    public String getSensor() {
+      return "SPECTROPHOTOMETER_BISULFIDE";
     }
 
   };
@@ -938,6 +1019,11 @@ public final class CommonParameterAttributes {
       return 0.01f;
     }
 
+    @Override
+    public String getSensor() {
+      return "OPTODE_DOXY"; // or IDO_DOXY
+    }
+
   };
 
   // CHLA_FLUORESCENCE	Chlorophyll fluorescence with factory calibration	Chlorophyll fluorescence in relative unit with factory calibration Local_Attributes:{long_name:Chlorophyll fluorescence with factory calibration; standard_name:-; units:ru; valid_min:-0.2f; valid_max:100.f; fill_value:99999.f}. Properties:{category:b; data_type:float}	2025-11-25
@@ -975,6 +1061,11 @@ public final class CommonParameterAttributes {
     @Override
     public Float getValidMax() {
       return 100f;
+    }
+
+    @Override
+    public String getSensor() {
+      return "FLUOROMETER_CHLA";
     }
   };
 
@@ -1028,6 +1119,11 @@ public final class CommonParameterAttributes {
       return 0.025f;
     }
 
+    @Override
+    public String getSensor() {
+      return "FLUOROMETER_CHLA";
+    }
+
   };
 
   /*
@@ -1073,6 +1169,11 @@ public final class CommonParameterAttributes {
     @Override
     public Float getResolution() {
       return 0.1f;
+    }
+
+    @Override
+    public String getSensor() {
+      return "FLUOROMETER_CHLA";
     }
 
   };
@@ -1122,6 +1223,10 @@ public final class CommonParameterAttributes {
       return 0.1f;
     }
 
+    @Override
+    public String getSensor() {
+      return "FLUOROMETER_CHLA";
+    }
   };
 
   /*
@@ -1169,6 +1274,10 @@ public final class CommonParameterAttributes {
       return 0.1f;
     }
 
+    @Override
+    public String getSensor() {
+      return "FLUOROMETER_CHLA";
+    }
   };
 
   /*
@@ -1216,6 +1325,10 @@ public final class CommonParameterAttributes {
       return 0.001f;
     }
 
+    @Override
+    public String getSensor() {
+      return "FLUOROMETER_CDOM"; //check
+    }
   };
 
   /*
@@ -1272,6 +1385,11 @@ public final class CommonParameterAttributes {
     public Float getValidMax() {
       return 600f;
     }
+
+    @Override
+    public String getSensor() {
+      return "OPTODE_DOXY"; // or IDO_DOXY
+    }
   };
 
   /*
@@ -1317,6 +1435,11 @@ public final class CommonParameterAttributes {
     @Override
     public Float getResolution() {
       return 1f;
+    }
+
+    @Override
+    public String getSensor() {
+      return "OPTODE_DOXY"; // or IDO_DOXY
     }
 
   };
@@ -1366,6 +1489,11 @@ public final class CommonParameterAttributes {
       return 0.0001f;
     }
 
+    @Override
+    public String getSensor() {
+      return "TRANSISTOR_PH";
+    }
+
   };
 
   /*
@@ -1411,6 +1539,11 @@ public final class CommonParameterAttributes {
     @Override
     public Float getResolution() {
       return 0.00001f;
+    }
+
+    @Override
+    public String getSensor() {
+      return "TRANSISTOR_PH";
     }
 
   };
@@ -1542,6 +1675,11 @@ public final class CommonParameterAttributes {
       return 0.000001f;
     }
 
+    @Override
+    public String getSensor() {
+      return "RADIOMETER_DOWN_IRR" + diNum;
+    }
+
   };
 
   /*
@@ -1604,6 +1742,11 @@ public final class CommonParameterAttributes {
       return 0.0001f;
     }
 
+    @Override
+    public String getSensor() {
+      return "CTD_CNDC"; //unsure
+    }
+
   };
 
   /*
@@ -1660,6 +1803,12 @@ public final class CommonParameterAttributes {
     public Float getValidMax() {
       return 3f;
     }
+
+    @Override
+    public String getSensor() {
+      return "FLOATCLOCK_MTIME";
+    }
+
   };
 
 
@@ -1718,6 +1867,11 @@ public final class CommonParameterAttributes {
       return 0.1f;
     }
 
+    @Override
+    public String getSensor() {
+      return "OPTODE_DOXY"; // or IDO_DOXY
+    }
+
   };
 
 
@@ -1764,6 +1918,11 @@ public final class CommonParameterAttributes {
     @Override
     public Float getResolution() {
       return 0.1f;
+    }
+
+    @Override
+    public String getSensor() {
+      return "TILT";
     }
 
   };
@@ -1813,6 +1972,11 @@ public final class CommonParameterAttributes {
       return 1f;
     }
 
+    @Override
+    public String getSensor() {
+      return "SPECTROPHOTOMETER_NITRATE";
+    }
+
   };
 
   /*
@@ -1856,6 +2020,11 @@ public final class CommonParameterAttributes {
     @Override
     public Float getResolution() {
       return 1f;
+    }
+
+    @Override
+    public String getSensor() {
+      return "SPECTROPHOTOMETER_NITRATE";
     }
 
   };
@@ -1906,6 +2075,11 @@ public final class CommonParameterAttributes {
       return 1f;
     }
 
+    @Override
+    public String getSensor() {
+      return "SPECTROPHOTOMETER_NITRATE";
+    }
+
   };
 
   /*
@@ -1953,6 +2127,11 @@ public final class CommonParameterAttributes {
       return 1f;
     }
 
+    @Override
+    public String getSensor() {
+      return "SPECTROPHOTOMETER_NITRATE";
+    }
+
   };
 
   /*
@@ -1998,6 +2177,11 @@ public final class CommonParameterAttributes {
     @Override
     public Float getResolution() {
       return 0.1f;
+    }
+
+    @Override
+    public String getSensor() {
+      return "SPECTROPHOTOMETER_NITRATE";
     }
 
   };
@@ -2057,6 +2241,11 @@ public final class CommonParameterAttributes {
       return 0.001f;
     }
 
+    @Override
+    public String getSensor() {
+      return "CTD_CNDC"; //unsure
+    }
+
   };
 
   /*
@@ -2102,6 +2291,11 @@ public final class CommonParameterAttributes {
     @Override
     public Float getResolution() {
       return 0.001f;
+    }
+
+    @Override
+    public String getSensor() {
+      return "SPECTROPHOTOMETER_NITRATE";
     }
 
   };
@@ -2152,6 +2346,11 @@ public final class CommonParameterAttributes {
       return 0.001f;
     }
 
+    @Override
+    public String getSensor() {
+      return "SPECTROPHOTOMETER_NITRATE";
+    }
+
   };
 
   /*
@@ -2198,6 +2397,12 @@ public final class CommonParameterAttributes {
     public Float getResolution() {
       return 1f;
     }
+
+    @Override
+    public String getSensor() {
+      return "CTD_PRES"; //or FLOATCLOCK_MTIME
+    }
+
 
   };
 
@@ -2247,6 +2452,11 @@ public final class CommonParameterAttributes {
       return 1f;
     }
 
+    @Override
+    public String getSensor() {
+      return "TRANSISTOR_PH";
+    }
+
   };
 
   /*
@@ -2292,6 +2502,11 @@ public final class CommonParameterAttributes {
     @Override
     public Float getResolution() {
       return 1f;
+    }
+
+    @Override
+    public String getSensor() {
+      return "OPTODE_DOXY"; // or IDO_DOXY
     }
 
   };
@@ -2351,6 +2566,11 @@ public final class CommonParameterAttributes {
       return 0.001f;
     }
 
+    @Override
+    public String getSensor() {
+      return "OPTODE_DOXY"; // or IDO_DOXY
+    }
+
   };
 
   /*
@@ -2406,6 +2626,11 @@ public final class CommonParameterAttributes {
     @Override
     public Float getResolution() {
       return 0.01f;
+    }
+
+    @Override
+    public String getSensor() {
+      return "OPTODE_DOXY"; // or IDO_DOXY
     }
 
   };
@@ -2486,6 +2711,11 @@ public final class CommonParameterAttributes {
     @Override
     public Float getResolution() {
       return 0.001f;
+    }
+
+    @Override
+    public String getSensor() {
+      return "BACKSCATTERINGMETER_BBP" + diNum;
     }
 
   };
@@ -2570,6 +2800,11 @@ public final class CommonParameterAttributes {
       return 0.001f;
     }
 
+    @Override
+    public String getSensor() {
+      return "TRANSMISSOMETER_CP" + diNum;
+    }
+
   };
 
   /*
@@ -2625,6 +2860,11 @@ public final class CommonParameterAttributes {
     @Override
     public Float getResolution() {
       return 1f;
+    }
+
+    @Override
+    public String getSensor() {
+      return "OPTODE_DOXY"; // or IDO_DOXY
     }
 
   };
@@ -2738,6 +2978,11 @@ public final class CommonParameterAttributes {
       return 1f;
     }
 
+    @Override
+    public String getSensor() {
+      return "RADIOMETER_DOWN_IRR" + diNum;
+    }
+
   };
 
   /*
@@ -2815,6 +3060,11 @@ public final class CommonParameterAttributes {
     @Override
     public Float getResolution() {
       return 1f;
+    }
+
+    @Override
+    public String getSensor() {
+      return "RADIOMETER_DOWN_IRR" + diNum;
     }
 
   };
@@ -2900,6 +3150,11 @@ public final class CommonParameterAttributes {
       return 1f;
     }
 
+    @Override
+    public String getSensor() {
+      return "RADIOMETER_DOWN_IRR" + diNum;
+    }
+
   };
 
   /*
@@ -2945,6 +3200,11 @@ public final class CommonParameterAttributes {
     @Override
     public Float getResolution() {
       return 1f;
+    }
+
+    @Override
+    public String getSensor() {
+      return "RADIOMETER_PAR";
     }
 
   };
@@ -2994,6 +3254,11 @@ public final class CommonParameterAttributes {
       return 1f;
     }
 
+    @Override
+    public String getSensor() {
+      return "RADIOMETER_PAR";
+    }
+
   };
 
   /*
@@ -3039,6 +3304,11 @@ public final class CommonParameterAttributes {
     @Override
     public Float getResolution() {
       return 1f;
+    }
+
+    @Override
+    public String getSensor() {
+      return "RADIOMETER_PAR";
     }
 
   };
@@ -3090,6 +3360,11 @@ public final class CommonParameterAttributes {
       return 0.1f;
     }
 
+    @Override
+    public String getSensor() {
+      return "FLUOROMETER_CDOM";
+    }
+
   };
 
   /*
@@ -3135,6 +3410,12 @@ public final class CommonParameterAttributes {
       return 0.1f;
     }
 
+    @Override
+    public String getSensor() {
+      return "FLUOROMETER_CDOM";
+    }
+
+
   };
   /*
 
@@ -3178,6 +3459,11 @@ public final class CommonParameterAttributes {
     @Override
     public Float getResolution() {
       return 0.1f;
+    }
+
+    @Override
+    public String getSensor() {
+      return "FLUOROMETER_CDOM";
     }
 
   };
@@ -3279,6 +3565,12 @@ public final class CommonParameterAttributes {
       return 1f;
     }
 
+    @Override
+    public String getSensor() {
+      return "RADIOMETER_UP_RAD" + diNum;
+    }
+
+
   };
 
   /*
@@ -3334,6 +3626,11 @@ public final class CommonParameterAttributes {
     @Override
     public Float getResolution() {
       return 0.1f;
+    }
+
+    @Override
+    public String getSensor() {
+      return "SPECTROPHOTOMETER_NITRATE";
     }
 
   };
@@ -3398,6 +3695,11 @@ public final class CommonParameterAttributes {
       return 0.001f;
     }
 
+    @Override
+    public String getSensor() {
+      return "OPTODE_DOXY"; // or IDO_DOXY
+    }
+
   };
 
   /*
@@ -3454,6 +3756,10 @@ public final class CommonParameterAttributes {
       return 0.001f;
     }
 
+    @Override
+    public String getSensor() {
+      return "OPTODE_DOXY"; // or IDO_DOXY
+    }
   };
 
   /*
@@ -3510,6 +3816,11 @@ public final class CommonParameterAttributes {
     @Override
     public Float getResolution() {
       return 0.001f;
+    }
+
+    @Override
+    public String getSensor() {
+      return "OPTODE_DOXY"; // or IDO_DOXY
     }
 
   };
@@ -3571,6 +3882,11 @@ public final class CommonParameterAttributes {
       return 0.001f;
     }
 
+    @Override
+    public String getSensor() {
+      return "TRANSISTOR_PH";
+    }
+
   };
 
   /*
@@ -3623,6 +3939,11 @@ public final class CommonParameterAttributes {
       return 0.001f;
     }
 
+    @Override
+    public String getSensor() {
+      return "BACKSCATTERINGMETER_TURBIDITY";
+    }
+
   };
 
   /*
@@ -3668,6 +3989,11 @@ public final class CommonParameterAttributes {
     @Override
     public Float getResolution() {
       return 0.1f;
+    }
+
+    @Override
+    public String getSensor() {
+      return "SPECTROPHOTOMETER_NITRATE";
     }
 
   };
@@ -3717,6 +4043,11 @@ public final class CommonParameterAttributes {
       return 1f;
     }
 
+    @Override
+    public String getSensor() {
+      return "FLUOROMETER_CHLA";
+    }
+
   };
 
   /*
@@ -3762,6 +4093,11 @@ public final class CommonParameterAttributes {
     @Override
     public Float getResolution() {
       return 0.01f;
+    }
+
+    @Override
+    public String getSensor() {
+      return "OPTODE_DOXY"; // or IDO_DOXY
     }
 
   };
@@ -3846,6 +4182,11 @@ public final class CommonParameterAttributes {
       return 0.1f;
     }
 
+    @Override
+    public String getSensor() {
+      return "BACKSCATTERINGMETER_BBP" + diNum;
+    }
+
   };
 
   /*
@@ -3908,6 +4249,10 @@ public final class CommonParameterAttributes {
       return 0.1f;
     }
 
+    @Override
+    public String getSensor() {
+      return "BACKSCATTERINGMETER_BBP" + diNum;
+    }
   };
 
 
@@ -3971,6 +4316,11 @@ public final class CommonParameterAttributes {
       return 0.1f;
     }
 
+    @Override
+    public String getSensor() {
+      return "BACKSCATTERINGMETER_BBP" + diNum;
+    }
+
   };
 
   /*
@@ -4016,6 +4366,11 @@ public final class CommonParameterAttributes {
     @Override
     public Float getResolution() {
       return 0.1f;
+    }
+
+    @Override
+    public String getSensor() {
+      return "BACKSCATTERINGMETER_TURBIDITY";
     }
 
   };
@@ -4064,6 +4419,11 @@ public final class CommonParameterAttributes {
       return 0.1f;
     }
 
+    @Override
+    public String getSensor() {
+      return "BACKSCATTERINGMETER_TURBIDITY";
+    }
+
   };
 
 
@@ -4110,6 +4470,11 @@ public final class CommonParameterAttributes {
     @Override
     public Float getResolution() {
       return 0.1f;
+    }
+
+    @Override
+    public String getSensor() {
+      return "BACKSCATTERINGMETER_TURBIDITY";
     }
 
   };
@@ -4170,6 +4535,11 @@ public final class CommonParameterAttributes {
       return 0.01f;
     }
 
+    @Override
+    public String getSensor() {
+      return "OPTODE_DOXY"; // or IDO_DOXY
+    }
+
   };
 
   /*
@@ -4225,6 +4595,11 @@ public final class CommonParameterAttributes {
     @Override
     public Float getResolution() {
       return 0.01f;
+    }
+
+    @Override
+    public String getSensor() {
+      return "OPTODE_DOXY"; // or IDO_DOXY
     }
 
   };
@@ -4283,6 +4658,10 @@ public final class CommonParameterAttributes {
       return 0.01f;
     }
 
+    @Override
+    public String getSensor() {
+      return "OPTODE_DOXY"; // or IDO_DOXY
+    }
   };
 
   /*
@@ -4340,6 +4719,10 @@ public final class CommonParameterAttributes {
       return 0.01f;
     }
 
+    @Override
+    public String getSensor() {
+      return "OPTODE_DOXY"; // or IDO_DOXY
+    }
   };
 
   /*
@@ -4395,6 +4778,11 @@ public final class CommonParameterAttributes {
     @Override
     public Float getResolution() {
       return 0.01f;
+    }
+
+    @Override
+    public String getSensor() {
+      return "OPTODE_DOXY"; // or IDO_DOXY
     }
 
   };
@@ -4454,6 +4842,11 @@ public final class CommonParameterAttributes {
       return 0.01f;
     }
 
+    @Override
+    public String getSensor() {
+      return "OPTODE_DOXY"; // or IDO_DOXY
+    }
+
   };
 
   /*
@@ -4510,6 +4903,10 @@ public final class CommonParameterAttributes {
       return 0.01f;
     }
 
+    @Override
+    public String getSensor() {
+      return "OPTODE_DOXY"; // or IDO_DOXY
+    }
   };
 
   /*
@@ -4567,6 +4964,10 @@ public final class CommonParameterAttributes {
       return 0.01f;
     }
 
+    @Override
+    public String getSensor() {
+      return "OPTODE_DOXY"; // or IDO_DOXY
+    }
   };
 
   /*
@@ -4623,6 +5024,12 @@ public final class CommonParameterAttributes {
     public Float getResolution() {
       return 0.01f;
     }
+
+    @Override
+    public String getSensor() {
+      return "OPTODE_DOXY"; // or IDO_DOXY
+    }
+
 
   };
 
@@ -4685,6 +5092,12 @@ public final class CommonParameterAttributes {
     public Float getResolution() {
       return 0.001f;
     }
+
+    @Override
+    public String getSensor() {
+      return "OPTODE_DOXY"; // or IDO_DOXY
+    }
+
 
   };
 
@@ -4789,6 +5202,10 @@ public final class CommonParameterAttributes {
       return 0.001f;
     }
 
+    @Override
+    public String getSensor() {
+      return "RADIOMETER_UP_RAD" + diNum;
+    }
   };
 
   /*
@@ -4834,6 +5251,11 @@ public final class CommonParameterAttributes {
     @Override
     public Float getResolution() {
       return 0.000001f;
+    }
+
+    @Override
+    public String getSensor() {
+      return "TRANSISTOR_PH";
     }
 
   };
@@ -4882,6 +5304,11 @@ public final class CommonParameterAttributes {
       return 0.000001f;
     }
 
+    @Override
+    public String getSensor() {
+      return "TRANSISTOR_PH";
+    }
+
   };
   /*
 
@@ -4925,6 +5352,11 @@ public final class CommonParameterAttributes {
     @Override
     public Float getResolution() {
       return 0.000001f;
+    }
+
+    @Override
+    public String getSensor() {
+      return "TRANSISTOR_PH";
     }
 
   };
@@ -4984,6 +5416,12 @@ public final class CommonParameterAttributes {
       return 0.01f;
     }
 
+    @Override
+    public String getSensor() {
+      return "OPTODE_DOXY"; // or IDO_DOXY
+    }
+
+
   };
 
 
@@ -5032,6 +5470,11 @@ public final class CommonParameterAttributes {
       return 0.0001f;
     }
 
+    @Override
+    public String getSensor() {
+      return "TRANSISTOR_PH";
+    }
+
   };
 
   /*
@@ -5077,6 +5520,11 @@ public final class CommonParameterAttributes {
     @Override
     public Float getResolution() {
       return 0.0001f;
+    }
+
+    @Override
+    public String getSensor() {
+      return "TRANSISTOR_PH";
     }
 
   };
@@ -5131,6 +5579,11 @@ public final class CommonParameterAttributes {
       return 0.0001f;
     }
 
+    @Override
+    public String getSensor() {
+      return "TRANSISTOR_PH";
+    }
+
   };
 
   /*
@@ -5174,6 +5627,11 @@ public final class CommonParameterAttributes {
     @Override
     public Float getResolution() {
       return 0.001f;
+    }
+
+    @Override
+    public String getSensor() {
+      return ""; // Empty
     }
 
   };
@@ -5220,6 +5678,11 @@ public final class CommonParameterAttributes {
     @Override
     public Float getResolution() {
       return 0.001f;
+    }
+
+    @Override
+    public String getSensor() {
+      return ""; // Empty
     }
 
   };
@@ -5269,6 +5732,11 @@ public final class CommonParameterAttributes {
       return 0.001f;
     }
 
+    @Override
+    public String getSensor() {
+      return ""; // Empty
+    }
+
   };
 
   /*
@@ -5314,6 +5782,11 @@ public final class CommonParameterAttributes {
     @Override
     public Float getResolution() {
       return 0.001f;
+    }
+
+    @Override
+    public String getSensor() {
+      return ""; // Empty
     }
 
   };
@@ -5363,6 +5836,11 @@ public final class CommonParameterAttributes {
       return 0.001f;
     }
 
+    @Override
+    public String getSensor() {
+      return ""; // Empty
+    }
+
   };
 
   /*
@@ -5407,6 +5885,11 @@ public final class CommonParameterAttributes {
     @Override
     public Float getResolution() {
       return 0.001f;
+    }
+
+    @Override
+    public String getSensor() {
+      return ""; // Empty
     }
 
   };
@@ -5454,6 +5937,11 @@ public final class CommonParameterAttributes {
     @Override
     public Float getResolution() {
       return 1f;
+    }
+
+    @Override
+    public String getSensor() {
+      return ""; // Empty
     }
 
   };
@@ -5632,6 +6120,11 @@ public final class CommonParameterAttributes {
       @Override
       public String getLongName() {
         return parameterName;
+      }
+
+      @Override
+      public String getSensor() {
+        return "";
       }
     };
   }

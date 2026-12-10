@@ -36,4 +36,6 @@ public interface ParameterAttributes<T> {
     return null;
   }
 
+  String getSensor();
+
 }
