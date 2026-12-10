@@ -40,7 +40,7 @@ final class MergeWriter {
 
     ArgoSyntheticProfileV13Bean profile = new ArgoSyntheticProfileV13Bean();
     ArgoProfileV31 pressProfile = cProfiles.stream().filter(p -> p.getStationParameters().contains("PRES")).findFirst().orElseThrow();
-    profile.setInstitution(context.getMetadata().getInstitution());
+    profile.setInstitution(institutionFromDataCenter(context));
     profile.setCycleNumber(pressProfile.getCycleNumber());
     profile.setDataCenter(pressProfile.getDataCenter());
     profile.setDataType("Argo synthetic profile");
@@ -105,6 +105,37 @@ final class MergeWriter {
     } catch (InvalidRangeException e) {
       throw new RuntimeException(e);
     }
+
+  }
+
+  private static String institutionFromDataCenter(MergeContext context){
+    return switch (context.getMetadata().getDataCenter()) {
+      case "AO" -> "AOML";
+      case "BO" -> "BODC";
+      case "CI" -> "Institute of Ocean Sciences";
+      case "CS" -> "CSIRO";
+      case "GE" -> "BSH";
+      case "GT" -> "GTS";
+      case "HZ" -> "CSIO";
+      case "IF" -> "CORIOLIS";
+      case "IN" -> "INCOIS";
+      case "JA" -> "JMA";
+      case "JM" -> "JAMSTEC";
+      case "KM" -> "KMA";
+      case "KO" -> "KIOST";
+      case "MB" -> "MBARI";
+      case "ME" -> "MEDS";
+      case "NA" -> "NAVO";
+      case "NM" -> "NMDIS";
+      case "PM" -> "PMEL";
+      case "RU" -> "RUSSIA";
+      case "SI" -> "SIO";
+      case "SP" -> "SPAIN";
+      case "UW" -> "University of Washington";
+      case "VL" -> "Far Eastern Regional Hydrometeorological Research Institute of Vladivostock";
+      case "WH" -> "Woods Hole Oceanographic Institution";
+      default -> null;
+    };
 
   }
 

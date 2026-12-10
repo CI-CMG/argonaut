@@ -1,6 +1,7 @@
 package edu.colorado.cires.argonaut.core.merge.synthetic;
 
 import com.google.common.collect.Streams;
+import edu.colorado.cires.argonaut.core.merge.synthetic.MergeConstants.BioParameterFilter;
 import edu.colorado.cires.argonaut.core.netcdf.metadata.v31.ArgoMetadataV31;
 import edu.colorado.cires.argonaut.core.netcdf.profile.v31.ArgoProfileV31;
 import edu.colorado.cires.argonaut.core.netcdf.profile.v31.ArgoProfileV31Level;
@@ -24,8 +25,11 @@ import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.apache.commons.lang3.tuple.Pair;
 import org.apache.commons.lang3.tuple.Triple;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 final class AxisCalculator {
+  private static final Logger LOGGER = LoggerFactory.getLogger(AxisCalculator.class);
   private AxisCalculator() {}
 
   record SyntheticAxis(List<Long> syntheticPressures, Set<Long> resultPressures,
@@ -44,7 +48,21 @@ final class AxisCalculator {
         List<Float> maskedPressures = Streams.zip(
           profile.getParameter("PRES").getLevels().stream(),
           cProfiles.get(profile.getProfileIndex()).getParameter("PRES").getLevels().stream(),
-          (b, c) -> c.getQc() == null || Integer.parseInt(c.getQc()) > 3 ? null : b.getValue()
+          (b, c) -> {
+            boolean validQC = c.getQc() != null && Integer.parseInt(c.getQc()) <= 3;
+
+            if (!validQC) {
+              return null;
+            }
+
+            boolean bParameterValuePresent = profile.getParameters().stream()
+                .filter(BioParameterFilter::isSupportedParameter)
+                .map(p -> p.getLevels().get(b.getLevelIndex()))
+                .map(ArgoProfileV31Level::getValue)
+                .anyMatch(Objects::nonNull);
+
+            return bParameterValuePresent ? b.getValue() : null;
+          }
         ).toList();
         return Pair.of(profile.getProfileIndex(),
           stationParameters.stream()
@@ -158,7 +176,7 @@ final class AxisCalculator {
     while (i >= 0) {
       niter++;
       if (niter > nitermax) {
-        System.err.println("S-PROF_WARNING: Exceeded maximum number of iterations.");
+        LOGGER.warn("S-PROF_WARNING: Exceeded maximum number of iterations.");
         return new ArrayList<>();
       }
 
@@ -323,7 +341,7 @@ final class AxisCalculator {
     Map<String, Integer> concatSensorNameToIndex = IntStream.range(1, cProfiles.size()).boxed()
       .map(i -> Pair.of(
         i,
-        Stream.concat(cProfiles.get(i).getStationParameters().stream(), bProfiles.get(i).getStationParameters().stream())
+        Stream.concat(cProfiles.get(i).getStationParameters().stream().filter(MergeConstants.CoreParameterFilter::isSupportedParameter), bProfiles.get(i).getStationParameters().stream().filter(MergeConstants.BioParameterFilter::isSupportedParameter))
           .map(paramToSensor::get)
           .sorted()
           .collect(Collectors.joining("_"))
