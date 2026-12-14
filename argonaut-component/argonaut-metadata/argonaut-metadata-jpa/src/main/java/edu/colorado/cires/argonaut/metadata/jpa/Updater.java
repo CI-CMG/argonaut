@@ -24,7 +24,6 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.EntityTransaction;
 import jakarta.persistence.LockModeType;
-import jakarta.persistence.OptimisticLockException;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
@@ -45,14 +44,16 @@ class Updater {
   private final String fileMoveQueue;
   private final MessageSender messageSender;
   private final JsonMapper jsonMapper;
+  private final int maxOptimisticLockRetries;
 
   Updater(EntityManagerFactory entityManagerFactory, AuditSender auditSender, String fileMoveQueue, MessageSender messageSender,
-      JsonMapper jsonMapper) {
+      JsonMapper jsonMapper, int maxOptimisticLockRetries) {
     this.entityManagerFactory = entityManagerFactory;
     this.auditSender = auditSender;
     this.fileMoveQueue = fileMoveQueue;
     this.messageSender = messageSender;
     this.jsonMapper = jsonMapper;
+    this.maxOptimisticLockRetries = maxOptimisticLockRetries;
   }
 
   private void createDacIfMissing(MetadataRecord record) {
@@ -189,86 +190,72 @@ class Updater {
   private void createOrUpdateProfile(MetadataRecord record) {
     String cycleId = getCycleId(record);
     String file = Objects.requireNonNull(record.getFile());
-    while (true) {
-      try (EntityManager em = entityManagerFactory.createEntityManager()) {
-        EntityTransaction tx = em.getTransaction();
-        tx.begin();
-        try {
-          ArgoFloatCycleEntity cycle = em.find(ArgoFloatCycleEntity.class, cycleId);
-          ArgoFloatProfileEntity entity = em.find(ArgoFloatProfileEntity.class, file, LockModeType.OPTIMISTIC);
-          boolean add = (entity == null);
 
-          if (add) {
-            entity = new ArgoFloatProfileEntity();
-            entity.setFilePath(file);
-            entity.setArgoFloatCycle(cycle);
-          }
+    OptimisticLockUtils.handleOptimisticLockException(maxOptimisticLockRetries, entityManagerFactory, (em) -> {
+      ArgoFloatCycleEntity cycle = em.find(ArgoFloatCycleEntity.class, cycleId);
+      ArgoFloatProfileEntity entity = em.find(ArgoFloatProfileEntity.class, file, LockModeType.OPTIMISTIC);
+      boolean add = (entity == null);
 
-          entity.setFileName(record.getFileName());
-          entity.setFileType(record.getFileType().toString());
-          entity.setFileStatus(ACTIVE.toString());
-          entity.setDataModeFilePrefix(record.getProfileMode() == null ? null : record.getProfileMode().getFilePrefix());
-          entity.setDataMode(record.getProfileMode() == null ? null : record.getProfileMode().getCharacter());
-          entity.setLatestMergeFileName(null);
-          if (record.getDate() == null) {
-            entity.setProfileDate(null);
-            entity.setProfileDateYear(null);
-            entity.setProfileDateMonth(null);
-            entity.setProfileDateDay(null);
-          } else {
-            ZonedDateTime date = record.getDate().atOffset(ZoneOffset.UTC).toZonedDateTime();
-            entity.setProfileDate(date);
-            entity.setProfileDateYear(date.getYear());
-            entity.setProfileDateMonth(date.getMonthValue());
-            entity.setProfileDateDay(date.getDayOfMonth());
-          }
-          entity.setLatitude(record.getLatitude());
-          entity.setLatitudeMin(record.getLatitudeMin());
-          entity.setLatitudeMax(record.getLatitudeMax());
-          entity.setLongitude(record.getLongitude());
-          entity.setLongitudeMin(record.getLongitudeMin());
-          entity.setLongitudeMax(record.getLongitudeMax());
-          entity.setOcean(record.getOcean() == null ? null : record.getOcean().getCode());
-          entity.setProfilerType(record.getProfilerType());
-          entity.setInstitution(record.getInstitution());
-          entity.setDateUpdate(record.getDateUpdate() == null ? null : record.getDateUpdate().atOffset(ZoneOffset.UTC).toZonedDateTime());
-          entity.setParameterDataMode(record.getParameterDataMode());
-          entity.setSyntheticMergeTime(null);
-          entity.setMultiFloatMergeTime(null);
-          entity.setGeoMergeTime(null);
-          entity.setLastUpdatedTime(record.getActionTimestamp().atOffset(ZoneOffset.UTC).toZonedDateTime());
-          entity.getRemovedTimes().clear();
-
-          List<ArgoFloatProfileParameterEntity> parameters = entity.getParameters();
-          parameters.clear();
-          for (int i = 0; i < record.getParameters().size(); i++) {
-            String parameterName =  record.getParameters().get(i);
-            ArgoFloatProfileParameterEntity parameter = new ArgoFloatProfileParameterEntity();
-            parameter.setId(UUID.randomUUID());
-            parameter.setParameterName(parameterName);
-            parameter.setArgoFloatProfile(entity);
-            parameter.setParameterIndex(i);
-            parameters.add(parameter);
-          }
-
-          if (add) {
-            em.persist(entity);
-            LOGGER.debug("Added {} record for {}", record.getFileType().toString(), file);
-          } else {
-            LOGGER.debug("Updated {} record for {}", record.getFileType().toString(), file);
-          }
-
-          tx.commit();
-          break;
-        } catch (OptimisticLockException e) {
-          LOGGER.warn("Database collision detected.  Update will retry. {}", file);
-          tx.rollback();
-        } catch (Exception e) {
-          tx.rollback();
-          throw e;
-        }
+      if (add) {
+        entity = new ArgoFloatProfileEntity();
+        entity.setFilePath(file);
+        entity.setArgoFloatCycle(cycle);
       }
-    }
+
+      entity.setFileName(record.getFileName());
+      entity.setFileType(record.getFileType().toString());
+      entity.setFileStatus(ACTIVE.toString());
+      entity.setDataModeFilePrefix(record.getProfileMode() == null ? null : record.getProfileMode().getFilePrefix());
+      entity.setDataMode(record.getProfileMode() == null ? null : record.getProfileMode().getCharacter());
+      entity.setLatestMergeFileName(null);
+      if (record.getDate() == null) {
+        entity.setProfileDate(null);
+        entity.setProfileDateYear(null);
+        entity.setProfileDateMonth(null);
+        entity.setProfileDateDay(null);
+      } else {
+        ZonedDateTime date = record.getDate().atOffset(ZoneOffset.UTC).toZonedDateTime();
+        entity.setProfileDate(date);
+        entity.setProfileDateYear(date.getYear());
+        entity.setProfileDateMonth(date.getMonthValue());
+        entity.setProfileDateDay(date.getDayOfMonth());
+      }
+      entity.setLatitude(record.getLatitude());
+      entity.setLatitudeMin(record.getLatitudeMin());
+      entity.setLatitudeMax(record.getLatitudeMax());
+      entity.setLongitude(record.getLongitude());
+      entity.setLongitudeMin(record.getLongitudeMin());
+      entity.setLongitudeMax(record.getLongitudeMax());
+      entity.setOcean(record.getOcean() == null ? null : record.getOcean().getCode());
+      entity.setProfilerType(record.getProfilerType());
+      entity.setInstitution(record.getInstitution());
+      entity.setDateUpdate(record.getDateUpdate() == null ? null : record.getDateUpdate().atOffset(ZoneOffset.UTC).toZonedDateTime());
+      entity.setParameterDataMode(record.getParameterDataMode());
+      entity.setSyntheticMergeTime(null);
+      entity.setMultiFloatMergeTime(null);
+      entity.setGeoMergeTime(null);
+      entity.setLastUpdatedTime(record.getActionTimestamp().atOffset(ZoneOffset.UTC).toZonedDateTime());
+      entity.getRemovedTimes().clear();
+
+      List<ArgoFloatProfileParameterEntity> parameters = entity.getParameters();
+      parameters.clear();
+      for (int i = 0; i < record.getParameters().size(); i++) {
+        String parameterName =  record.getParameters().get(i);
+        ArgoFloatProfileParameterEntity parameter = new ArgoFloatProfileParameterEntity();
+        parameter.setId(UUID.randomUUID());
+        parameter.setParameterName(parameterName);
+        parameter.setArgoFloatProfile(entity);
+        parameter.setParameterIndex(i);
+        parameters.add(parameter);
+      }
+
+      if (add) {
+        em.persist(entity);
+        LOGGER.debug("Added {} record for {}", record.getFileType().toString(), file);
+      } else {
+        LOGGER.debug("Updated {} record for {}", record.getFileType().toString(), file);
+      }
+    });
 
   }
 

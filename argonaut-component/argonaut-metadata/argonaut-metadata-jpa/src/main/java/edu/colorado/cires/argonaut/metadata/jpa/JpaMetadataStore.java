@@ -31,6 +31,12 @@ public class JpaMetadataStore implements MetadataStore {
   private MessageSender messageSender;
   private JsonMapper jsonMapper;
 
+  private int maxOptimisticLockRetries = 100;
+
+  public void setMaxOptimisticLockRetries(int maxOptimisticLockRetries) {
+    this.maxOptimisticLockRetries = maxOptimisticLockRetries;
+  }
+
   public void setAuditSender(AuditSender auditSender) {
     this.auditSender = auditSender;
   }
@@ -57,11 +63,12 @@ public class JpaMetadataStore implements MetadataStore {
         Objects.requireNonNull(auditSender),
         Objects.requireNonNull(fileMoveQueue),
         Objects.requireNonNull(messageSender),
-        Objects.requireNonNull(jsonMapper)
+        Objects.requireNonNull(jsonMapper),
+        maxOptimisticLockRetries
     );
-    remover = new Remover(entityManagerFactory);
-    syntheticMerger = new SyntheticMerger(entityManagerFactory);
-    multiFloatMerger = new MultiFloatMerger(entityManagerFactory);
+    remover = new Remover(entityManagerFactory, maxOptimisticLockRetries);
+    syntheticMerger = new SyntheticMerger(entityManagerFactory, maxOptimisticLockRetries);
+    multiFloatMerger = new MultiFloatMerger(entityManagerFactory, maxOptimisticLockRetries);
     finder = new Finder(entityManagerFactory);
   }
 
