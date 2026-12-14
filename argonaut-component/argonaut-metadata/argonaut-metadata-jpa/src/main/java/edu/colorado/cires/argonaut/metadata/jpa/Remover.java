@@ -11,9 +11,7 @@ import edu.colorado.cires.argonaut.metadata.jpa.entity.ArgoFloatTechnicalInfoEnt
 import edu.colorado.cires.argonaut.metadata.jpa.entity.ArgoFloatTrajectoryEntity;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
-import jakarta.persistence.EntityTransaction;
 import jakarta.persistence.LockModeType;
-import jakarta.persistence.OptimisticLockException;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
@@ -21,9 +19,11 @@ import java.util.UUID;
 class Remover {
 
   private final EntityManagerFactory entityManagerFactory;
+  private final int maxOptimisticLockRetries;
 
-  Remover(EntityManagerFactory entityManagerFactory) {
+  Remover(EntityManagerFactory entityManagerFactory, int maxOptimisticLockRetries) {
     this.entityManagerFactory = entityManagerFactory;
+    this.maxOptimisticLockRetries = maxOptimisticLockRetries;
   }
 
   private static void removeProfile(EntityManager em, MetadataRecord record) {
@@ -151,21 +151,10 @@ class Remover {
   }
 
   void remove(MetadataRecord record) {
-    while (true) {
-      try (EntityManager em = entityManagerFactory.createEntityManager()) {
-        EntityTransaction tx = em.getTransaction();
-        tx.begin();
-        try {
-          remove(em, record);
-          tx.commit();
-          break;
-        } catch (OptimisticLockException e) {
-          tx.rollback();
-        } catch (Exception e) {
-          tx.rollback();
-          throw e;
-        }
-      }
+    for (int i = 0; i <= maxOptimisticLockRetries; i++) {
+      OptimisticLockUtils.handleOptimisticLockException(maxOptimisticLockRetries, entityManagerFactory, (em) -> {
+        remove(em, record);
+      });
     }
   }
 
@@ -240,22 +229,9 @@ class Remover {
   }
 
   void delete(MetadataRecord record) {
-    while (true) {
-      try (EntityManager em = entityManagerFactory.createEntityManager()) {
-        EntityTransaction tx = em.getTransaction();
-        tx.begin();
-        try {
-          delete(em, record);
-          tx.commit();
-          break;
-        } catch (OptimisticLockException e) {
-          tx.rollback();
-        } catch (Exception e) {
-          tx.rollback();
-          throw e;
-        }
-      }
-    }
+    OptimisticLockUtils.handleOptimisticLockException(maxOptimisticLockRetries, entityManagerFactory, (em) -> {
+      delete(em, record);
+    });
   }
 
 }
