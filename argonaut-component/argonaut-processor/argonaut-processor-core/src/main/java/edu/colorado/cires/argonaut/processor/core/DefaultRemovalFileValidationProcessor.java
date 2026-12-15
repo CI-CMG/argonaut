@@ -56,6 +56,7 @@ public class DefaultRemovalFileValidationProcessor implements RemovalFileValidat
                 type != ArgoFileType.AUXILIARY_METADATA &&
                 type != ArgoFileType.AUXILIARY_TECHNICAL_DATA &&
                 type != ArgoFileType.AUXILIARY_PROFILE_CORE &&
+                type != ArgoFileType.AUXILIARY_PROFILE_BIOCHEMICAL &&
                 type != ArgoFileType.AUXILIARY_TRAJECTORY
             ) {
               errors.add("file name on line " + lineNumber + " does not match a known type");

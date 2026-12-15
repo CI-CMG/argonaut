@@ -34,7 +34,7 @@ public class ArgoFloatMetadataEntity {
   private String fileType;
 
   @ManyToOne(fetch = FetchType.LAZY, cascade = {CascadeType.DETACH, CascadeType.REFRESH})
-  @JoinColumn(name = "argo_float", nullable = false, unique = true)
+  @JoinColumn(name = "argo_float", nullable = false)
   private ArgoFloatEntity argoFloat;
 
   @OneToMany(mappedBy = "argoFloatMetadata", cascade = CascadeType.ALL, orphanRemoval = true)

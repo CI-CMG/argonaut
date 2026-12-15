@@ -414,6 +414,7 @@ class Updater {
       case PROFILE_BIOCHEMICAL:
       case SYNTHETIC_PROFILE_SINGLE_CYCLE:
       case AUXILIARY_PROFILE_CORE:
+      case AUXILIARY_PROFILE_BIOCHEMICAL:
         createCycleIfMissing(record);
         createOrUpdateProfile(record);
         triggerDelayedModeReplacement(record);

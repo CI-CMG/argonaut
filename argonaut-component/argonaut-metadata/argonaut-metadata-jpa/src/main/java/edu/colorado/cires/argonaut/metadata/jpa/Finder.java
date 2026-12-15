@@ -47,6 +47,7 @@ class Finder {
       ArgoFileType.TECHNICAL_DATA,
       ArgoFileType.AUXILIARY_METADATA,
       ArgoFileType.AUXILIARY_PROFILE_CORE,
+      ArgoFileType.AUXILIARY_PROFILE_BIOCHEMICAL,
       ArgoFileType.AUXILIARY_TRAJECTORY,
       ArgoFileType.AUXILIARY_TECHNICAL_DATA
   );

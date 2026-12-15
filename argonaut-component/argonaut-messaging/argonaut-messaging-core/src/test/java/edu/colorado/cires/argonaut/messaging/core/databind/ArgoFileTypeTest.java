@@ -51,6 +51,11 @@ public class ArgoFileTypeTest {
     assertEquals(ArgoFileType.AUXILIARY_TECHNICAL_DATA, ArgoFileType.forFileName("13857_tech_aux.html").get());
     assertEquals(ArgoFileType.AUXILIARY_TRAJECTORY, ArgoFileType.forFileName("1900045_Rtraj_aux.html").get());
     assertEquals(ArgoFileType.AUXILIARY_TRAJECTORY, ArgoFileType.forFileName("1900045_Dtraj_aux.html").get());
+
+    assertEquals(ArgoFileType.AUXILIARY_PROFILE_BIOCHEMICAL, ArgoFileType.forFileName("BR4903784_048_aux.html").get());
+    assertEquals(ArgoFileType.AUXILIARY_PROFILE_BIOCHEMICAL, ArgoFileType.forFileName("BR4903784_048D_aux.html").get());
+    assertEquals(ArgoFileType.AUXILIARY_PROFILE_BIOCHEMICAL, ArgoFileType.forFileName("BD4903784_048_aux.html").get());
+    assertEquals(ArgoFileType.AUXILIARY_PROFILE_BIOCHEMICAL, ArgoFileType.forFileName("BD4903784_048D_aux.html").get());
   }
 
 }
