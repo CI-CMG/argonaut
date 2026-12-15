@@ -19,6 +19,7 @@ import java.util.List;
 @Table(name = "argo_float_metadata", indexes = {
     @Index(name = "argo_float_metadata_file_status_idx", columnList = "file_status"),
     @Index(name = "argo_float_metadata_file_type_idx", columnList = "file_type"),
+    @Index(name = "argo_float_metadata_argo_float_idx", columnList = "argo_float"),
 })
 public class ArgoFloatMetadataEntity {
 
