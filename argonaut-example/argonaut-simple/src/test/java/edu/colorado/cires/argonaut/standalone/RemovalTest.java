@@ -264,7 +264,8 @@ public class RemovalTest {
         Paths.get("src/test/resources/aux/aoml/1901613/1901613_tech_aux.html"),
         Paths.get("src/test/resources/aux/incois/6990679/6990679_Rtraj_aux.nc"),
         Paths.get("src/test/resources/aux/meds/4902559/profiles/R4902559_001D_aux.nc"),
-        Paths.get("src/test/resources/aux/meds/4902728/4902728_meta_aux.nc")
+        Paths.get("src/test/resources/aux/meds/4902728/4902728_meta_aux.nc"),
+        Paths.get("src/test/resources/aux/aoml/7902467/profiles/BR7902467_001_aux.nc")
     );
 
     // copy before moving to prevent state where file is picked up halfway
@@ -283,7 +284,11 @@ public class RemovalTest {
             ArgoFloatProfileEntity profile = em.find(ArgoFloatProfileEntity.class, path);
             assertNotNull(profile, "missing " + path);
             assertEquals("ACTIVE", profile.getFileStatus());
-            assertEquals("AUXILIARY_PROFILE_CORE", profile.getFileType());
+            if (path.contains("BR")) {
+              assertEquals("AUXILIARY_PROFILE_BIOCHEMICAL", profile.getFileType());
+            } else {
+              assertEquals("AUXILIARY_PROFILE_CORE", profile.getFileType());
+            }
           }
         } else if (path.contains("meta")) {
           try (EntityManager em = entityManagerFactory.createEntityManager()) {
@@ -318,7 +323,6 @@ public class RemovalTest {
           assertTrue(Files.exists(TestDataContext.outputDir.resolve("etc/md5/aux").resolve(path.subpath(4, path.getNameCount()) + ".md5")));
         });
 
-
     List<Path> removalFiles = Arrays.asList(
         Paths.get("src/test/resources/aux_removal/aoml_removal.txt"),
         Paths.get("src/test/resources/aux_removal/incois_removal.txt"),
@@ -340,7 +344,11 @@ public class RemovalTest {
             ArgoFloatProfileEntity profile = em.find(ArgoFloatProfileEntity.class, path);
             assertNotNull(profile, "missing " + path);
             assertEquals("REMOVED", profile.getFileStatus());
-            assertEquals("AUXILIARY_PROFILE_CORE", profile.getFileType());
+            if (path.contains("BR")) {
+              assertEquals("AUXILIARY_PROFILE_BIOCHEMICAL", profile.getFileType());
+            } else {
+              assertEquals("AUXILIARY_PROFILE_CORE", profile.getFileType());
+            }
           }
         } else if (path.contains("meta")) {
           try (EntityManager em = entityManagerFactory.createEntityManager()) {
@@ -365,25 +373,26 @@ public class RemovalTest {
           }
         }
 
-    });
+      });
     });
 
-      submissions.stream()
-          .forEach(path -> {
-            String dac = path.getName(4).toString();
-            String fileName = path.getFileName().toString();
-            assertFalse(Files.exists(TestDataContext.outputDir.resolve("aux").resolve(path.subpath(4, path.getNameCount()))));
-            assertFalse(Files.exists(TestDataContext.outputDir.resolve("etc/md5/aux").resolve(path.subpath(4, path.getNameCount()) + ".md5")));
-            assertTrue(Files.exists(TestDataContext.outputDir.resolve("etc/removed").resolve(dac).resolve(fileName)));
-            assertTrue(Files.exists(TestDataContext.outputDir.resolve("etc/removed").resolve(dac).resolve(fileName + ".md5")));
-          });
+    submissions.stream()
+        .forEach(path -> {
+          String dac = path.getName(4).toString();
+          String fileName = path.getFileName().toString();
+          assertFalse(Files.exists(TestDataContext.outputDir.resolve("aux").resolve(path.subpath(4, path.getNameCount()))));
+          assertFalse(Files.exists(TestDataContext.outputDir.resolve("etc/md5/aux").resolve(path.subpath(4, path.getNameCount()) + ".md5")));
+          assertTrue(Files.exists(TestDataContext.outputDir.resolve("etc/removed").resolve(dac).resolve(fileName)));
+          assertTrue(Files.exists(TestDataContext.outputDir.resolve("etc/removed").resolve(dac).resolve(fileName + ".md5")));
+        });
 
     // artificially set delete time further in the past to trigger removal
     try (EntityManager em = entityManagerFactory.createEntityManager()) {
       EntityTransaction tx = em.getTransaction();
       tx.begin();
       try {
-        List<ArgonautFileRemovedTimeEntity> entities = em.createQuery("select f from ArgonautFileRemovedTimeEntity f", ArgonautFileRemovedTimeEntity.class).getResultList();
+        List<ArgonautFileRemovedTimeEntity> entities = em.createQuery("select f from ArgonautFileRemovedTimeEntity f",
+            ArgonautFileRemovedTimeEntity.class).getResultList();
         for (ArgonautFileRemovedTimeEntity fileRemovedTimeEntity : entities) {
           fileRemovedTimeEntity.setRemovedTime(Instant.now().minus(100, ChronoUnit.DAYS).atZone(ZoneId.of("UTC")));
         }
@@ -597,5 +606,120 @@ public class RemovalTest {
     });
 
   }
+
+
+
+
+  @Test
+  public void testDuplicateAuxTypes() throws Exception {
+
+    Files.createDirectories(TestDataContext.workDir.resolve("temp"));
+
+    List<Path> dataSubmissions = Arrays.asList(
+        Paths.get("src/test/resources/dac/incois/6990679/6990679_Rtraj.nc"),
+        Paths.get("src/test/resources/dac/aoml/7902467/profiles/BR7902467_001.nc"),
+        Paths.get("src/test/resources/dac/bodc/2901954/2901954_meta.nc"),
+        Paths.get("src/test/resources/dac/bodc/2901954/2901954_tech.nc")
+    );
+
+    // copy before moving to prevent state where file is picked up halfway
+    for (Path file : dataSubmissions) {
+      Path tempFile = TestDataContext.workDir.resolve("temp").resolve(file.getFileName());
+      Files.copy(file, tempFile);
+      String dac = file.getName(4).toString();
+      Files.move(tempFile, TestDataContext.submissionDacDir.resolve(dac).resolve("submit").resolve(file.getFileName()));
+    }
+
+    await().pollInterval(Duration.ofSeconds(10)).atMost(Duration.ofMinutes(1)).untilAsserted(() -> {
+
+      dataSubmissions.stream().map(path -> path.subpath(4, path.getNameCount()).toString()).forEach(path -> {
+        if (path.contains("profiles")) {
+          try (EntityManager em = entityManagerFactory.createEntityManager()) {
+            ArgoFloatProfileEntity profile = em.find(ArgoFloatProfileEntity.class, path);
+            assertNotNull(profile, "missing " + path);
+            assertEquals("ACTIVE", profile.getFileStatus());
+            assertEquals("PROFILE_BIOCHEMICAL", profile.getFileType());
+          }
+        } else if (path.contains("meta")) {
+          try (EntityManager em = entityManagerFactory.createEntityManager()) {
+            ArgoFloatMetadataEntity entity = em.find(ArgoFloatMetadataEntity.class, path);
+            assertNotNull(entity, "missing " + path);
+            assertEquals("ACTIVE", entity.getFileStatus());
+            assertEquals("METADATA", entity.getFileType());
+          }
+        } else if (path.contains("traj")) {
+          try (EntityManager em = entityManagerFactory.createEntityManager()) {
+            ArgoFloatTrajectoryEntity entity = em.find(ArgoFloatTrajectoryEntity.class, path);
+            assertNotNull(entity, "missing " + path);
+            assertEquals("ACTIVE", entity.getFileStatus());
+            assertEquals("TRAJECTORY", entity.getFileType());
+          }
+        } else if (path.contains("tech")) {
+          try (EntityManager em = entityManagerFactory.createEntityManager()) {
+            ArgoFloatTechnicalInfoEntity entity = em.find(ArgoFloatTechnicalInfoEntity.class, path);
+            assertNotNull(entity, "missing " + path);
+            assertEquals("ACTIVE", entity.getFileStatus());
+            assertEquals("TECHNICAL_DATA", entity.getFileType());
+          }
+        }
+
+      });
+
+    });
+
+    List<Path> auxSubmissions  = Arrays.asList(
+        Paths.get("src/test/resources/aux/incois/6990679/6990679_Rtraj_aux.nc"),
+        Paths.get("src/test/resources/aux/aoml/7902467/profiles/BR7902467_001_aux.nc"),
+        Paths.get("src/test/resources/aux/bodc/2901954/2901954_meta_aux.nc"),
+        Paths.get("src/test/resources/aux/bodc/2901954/2901954_tech_aux.nc")
+    );
+
+    // copy before moving to prevent state where file is picked up halfway
+    for (Path file : auxSubmissions) {
+      Path tempFile = TestDataContext.workDir.resolve("temp").resolve(file.getFileName());
+      Files.copy(file, tempFile);
+      String dac = file.getName(4).toString();
+      Files.move(tempFile, TestDataContext.submissionDacDir.resolve(dac).resolve("submit").resolve(file.getFileName()));
+    }
+
+    await().pollInterval(Duration.ofSeconds(10)).atMost(Duration.ofMinutes(1)).untilAsserted(() -> {
+
+      auxSubmissions.stream().map(path -> path.subpath(4, path.getNameCount()).toString()).forEach(path -> {
+        if (path.contains("profiles")) {
+          try (EntityManager em = entityManagerFactory.createEntityManager()) {
+            ArgoFloatProfileEntity profile = em.find(ArgoFloatProfileEntity.class, path);
+            assertNotNull(profile, "missing " + path);
+            assertEquals("ACTIVE", profile.getFileStatus());
+            assertEquals("AUXILIARY_PROFILE_BIOCHEMICAL", profile.getFileType());
+          }
+        } else if (path.contains("meta")) {
+          try (EntityManager em = entityManagerFactory.createEntityManager()) {
+            ArgoFloatMetadataEntity entity = em.find(ArgoFloatMetadataEntity.class, path);
+            assertNotNull(entity, "missing " + path);
+            assertEquals("ACTIVE", entity.getFileStatus());
+            assertEquals("AUXILIARY_METADATA", entity.getFileType());
+          }
+        } else if (path.contains("traj")) {
+          try (EntityManager em = entityManagerFactory.createEntityManager()) {
+            ArgoFloatTrajectoryEntity entity = em.find(ArgoFloatTrajectoryEntity.class, path);
+            assertNotNull(entity, "missing " + path);
+            assertEquals("ACTIVE", entity.getFileStatus());
+            assertEquals("AUXILIARY_TRAJECTORY", entity.getFileType());
+          }
+        } else if (path.contains("tech")) {
+          try (EntityManager em = entityManagerFactory.createEntityManager()) {
+            ArgoFloatTechnicalInfoEntity entity = em.find(ArgoFloatTechnicalInfoEntity.class, path);
+            assertNotNull(entity, "missing " + path);
+            assertEquals("ACTIVE", entity.getFileStatus());
+            assertEquals("AUXILIARY_TECHNICAL_DATA", entity.getFileType());
+          }
+        }
+
+      });
+
+    });
+  }
+
+
 
 }

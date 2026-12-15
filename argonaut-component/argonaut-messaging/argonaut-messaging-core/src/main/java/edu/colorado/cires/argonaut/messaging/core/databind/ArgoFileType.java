@@ -19,6 +19,7 @@ public enum ArgoFileType {
   AUXILIARY_METADATA,
   AUXILIARY_TECHNICAL_DATA,
   AUXILIARY_PROFILE_CORE,
+  AUXILIARY_PROFILE_BIOCHEMICAL,
   AUXILIARY_TRAJECTORY,
   PROFILE_MULTI_CYCLE,
   REMOVAL_TXT,
@@ -40,6 +41,7 @@ public enum ArgoFileType {
   private static final Pattern AUXILIARY_TECHNICAL_DATA_REGEX = Pattern.compile("([0-9]+)_tech_aux\\..+");
   private static final Pattern AUXILIARY_PROFILE_CORE_REGEX = Pattern.compile("([RD])([0-9]+)_([0-9]+)(D?)_aux\\..+");
   private static final Pattern AUXILIARY_TRAJECTORY_REGEX = Pattern.compile("([0-9]+)_([RD])traj_aux\\..+");
+  private static final Pattern AUXILIARY_PROFILE_BIOCHEMICAL_REGEX = Pattern.compile("B([RD])([0-9]+)_([0-9]+)(D?)_aux\\..+");
 
   public static boolean isProfile(ArgoFileType type) {
       return switch (type) {
@@ -53,11 +55,11 @@ public enum ArgoFileType {
   }
 
   public static boolean isAux(ArgoFileType type) {
-    return type == AUXILIARY_METADATA || type == AUXILIARY_TECHNICAL_DATA || type == AUXILIARY_PROFILE_CORE || type == AUXILIARY_TRAJECTORY;
+    return type == AUXILIARY_METADATA || type == AUXILIARY_TECHNICAL_DATA || type == AUXILIARY_PROFILE_CORE || type == AUXILIARY_TRAJECTORY || type == AUXILIARY_PROFILE_BIOCHEMICAL;
   }
 
   public static boolean isAuxProfile(ArgoFileType type) {
-    return type == AUXILIARY_PROFILE_CORE;
+    return type == AUXILIARY_PROFILE_CORE || type == AUXILIARY_PROFILE_BIOCHEMICAL;
   }
 
   public static ArgoFileTypeDetails getFileNameDetailsOrThrow(String fileName) {
@@ -149,6 +151,15 @@ public enum ArgoFileType {
         dir = "A";
       }
       return Optional.of(new ArgoFileTypeDetails(ArgoFileType.AUXILIARY_PROFILE_CORE, DataMode.valueOf(matcher.group(1)), matcher.group(2), matcher.group(3),
+          Direction.valueOf(dir)));
+    }
+    matcher = AUXILIARY_PROFILE_BIOCHEMICAL_REGEX.matcher(fileName);
+    if (matcher.matches()) {
+      String dir = matcher.group(4);
+      if (dir == null || dir.isEmpty()) {
+        dir = "A";
+      }
+      return Optional.of(new ArgoFileTypeDetails(ArgoFileType.AUXILIARY_PROFILE_BIOCHEMICAL, DataMode.valueOf(matcher.group(1)), matcher.group(2), matcher.group(3),
           Direction.valueOf(dir)));
     }
     matcher = AUXILIARY_TRAJECTORY_REGEX.matcher(fileName);

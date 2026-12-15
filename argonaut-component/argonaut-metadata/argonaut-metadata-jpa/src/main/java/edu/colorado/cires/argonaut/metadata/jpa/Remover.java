@@ -128,6 +128,7 @@ class Remover {
       case PROFILE_BIOCHEMICAL:
       case SYNTHETIC_PROFILE_SINGLE_CYCLE:
       case AUXILIARY_PROFILE_CORE:
+      case AUXILIARY_PROFILE_BIOCHEMICAL:
         removeProfile(em, record);
         break;
       case METADATA:
@@ -194,6 +195,7 @@ class Remover {
       case PROFILE_CORE:
       case PROFILE_BIOCHEMICAL:
       case AUXILIARY_PROFILE_CORE:
+      case AUXILIARY_PROFILE_BIOCHEMICAL:
         deleteProfile(em, record);
         break;
       case TRAJECTORY:

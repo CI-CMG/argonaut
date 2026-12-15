@@ -31,7 +31,7 @@ final class OptimisticLockUtils {
           break;
         } catch (OptimisticLockException e) {
           caught = e;
-          LOGGER.info("Concurrent update detected. Retry may be executed. Retry count: {}", i, e);
+          LOGGER.info("Concurrent update detected. Retry may be executed. Retry count: {}", i);
           tx.rollback();
         } catch (Exception e) {
           caught = e;
@@ -39,7 +39,7 @@ final class OptimisticLockUtils {
           if(ExceptionUtils.indexOfType(e, OptimisticLockException.class) == -1) {
             throw e;
           }
-          LOGGER.info("Concurrent update detected. Retry may be executed. Retry count: {}", i, e);
+          LOGGER.info("Concurrent update detected. Retry may be executed. Retry count: {}", i);
         }
       }
     }

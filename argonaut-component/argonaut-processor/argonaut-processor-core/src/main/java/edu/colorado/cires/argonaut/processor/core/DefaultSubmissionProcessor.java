@@ -44,6 +44,7 @@ public class DefaultSubmissionProcessor implements SubmissionProcessor {
             type == ArgoFileType.AUXILIARY_METADATA ||
             type == ArgoFileType.AUXILIARY_TECHNICAL_DATA ||
             type == ArgoFileType.AUXILIARY_PROFILE_CORE ||
+            type == ArgoFileType.AUXILIARY_PROFILE_BIOCHEMICAL ||
             type == ArgoFileType.AUXILIARY_TRAJECTORY)
         .isPresent();
   }
