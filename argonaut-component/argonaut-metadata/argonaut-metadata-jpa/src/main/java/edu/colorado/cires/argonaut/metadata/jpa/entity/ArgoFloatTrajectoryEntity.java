@@ -16,6 +16,7 @@ import java.time.ZonedDateTime;
 @Table(name = "argo_float_trajectory", indexes = {
     @Index(name = "argo_float_trajectory_file_status_idx", columnList = "file_status"),
     @Index(name = "argo_float_trajectory_file_type_idx", columnList = "file_type"),
+    @Index(name = "argo_float_trajectory_argo_float_idx", columnList = "argo_float"),
 })
 public class ArgoFloatTrajectoryEntity {
 
