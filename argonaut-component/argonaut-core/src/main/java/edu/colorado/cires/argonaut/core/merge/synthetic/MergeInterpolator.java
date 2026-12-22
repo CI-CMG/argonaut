@@ -63,11 +63,11 @@ final class MergeInterpolator {
         if (parameterName.equals("PRES")) {
           interpolatedValues.put("PRES", getPressureValues(singleCRows, resultPressures, pressureQc));
         } else {
-          interpolatedValues.put(parameterName, interpolate(parameterName, singleCRows, resultPressures, C_QC_STRATEGY));
+          interpolatedValues.put(parameterName, interpolate(parameterName, singleCRows, resultPressures, C_QC_STRATEGY, false));
         }
       } else {
         Map<Long, FloatQc> known = knownValues(parameterName, singleBRows, syntheticPressures);
-        Map<Long, FloatQc> interpolated = interpolate(parameterName, singleBRows, syntheticPressures, B_QC_STRATEGY);
+        Map<Long, FloatQc> interpolated = interpolate(parameterName, singleBRows, syntheticPressures, B_QC_STRATEGY, true);
         Map<Long, FloatQc> nearest = keepNearestInterpolatedValues(parameterName, known, singleBRows, interpolated);
         interpolatedValues.put(parameterName, resolveSingleGapInterpolations(parameterName, singleBRows, nearest, interpolated, resultPressures));
       }
@@ -249,29 +249,64 @@ final class MergeInterpolator {
   }
 
   private static boolean isSingleGap(int i, List<Long> pressures, Map<Long, FloatQc> nearest) {
-    int last = pressures.size() - 1;
 
-    if (pressures.size() >= 3 && i == 0) {
-      return nearest.get(pressures.get(1)) != null && nearest.get(pressures.get(2)) != null;
+    long pressure = pressures.get(i);
+
+
+    if (i >= 2 && i < pressures.size() - 2) {
+      //standard case
+      return nearest.get(pressure) == null
+          && nearest.get(pressures.get(i - 2)) != null
+          && nearest.get(pressures.get(i - 1)) != null
+          && nearest.get(pressures.get(i + 1)) != null
+          && nearest.get(pressures.get(i + 2)) != null;
+
     }
 
-    if (pressures.size() >= 3 && i == last) {
-      return nearest.get(pressures.get(last - 1)) != null && nearest.get(pressures.get(last - 2)) != null;
+
+
+
+    if (i == 1 && pressures.size() >= 4) {
+      //special case: 'data point # 2' and 'data point # end-1'
+      return nearest.get(pressures.get(0)) != null
+          && nearest.get(pressure) == null
+          && nearest.get(pressures.get(2)) != null
+          && nearest.get(pressures.get(3)) != null;
+
     }
 
-    if (pressures.size() >= 4 && i == 1) {
-      return nearest.get(pressures.get(0)) != null && nearest.get(pressures.get(2)) != null && nearest.get(pressures.get(3)) != null;
+    if (i == pressures.size() - 2 && pressures.size() >= 4) {
+      //special case: 'data point # 2' and 'data point # end-1'
+      return nearest.get(pressures.get(pressures.size() - 1)) != null
+          && nearest.get(pressure) == null
+          && nearest.get(pressures.get(pressures.size() - 3)) != null
+          && nearest.get(pressures.get(pressures.size() - 4)) != null;
+
     }
 
-    if (pressures.size() >= 4 && i == last - 1) {
-      return nearest.get(pressures.get(last)) != null && nearest.get(pressures.get(last - 2)) != null && nearest.get(pressures.get(last - 3)) != null;
+    /*
+               % special case: shallowest data point: up to 1 float length (2
+            % dbar) and deepest data point: up to 1 antenna length (1 dbar)
+
+                        iremove(find(inomatch(1) & ~inomatch(2) & ~inomatch(3) & diff(spresaxis([1 2]))<=2*1000))=0;
+            iremove(find(inomatch(nos) & ~inomatch(nos-2) & ~inomatch(nos-1) & diff(spresaxis([nos-1 nos]))<=1*1000)+nos-1)=0;
+
+     */
+
+    if (i == 0 && pressures.size() >= 3) {
+      //special case: 'data point # 2' and 'data point # end-1'
+      return nearest.get(pressure) == null
+          && nearest.get(pressures.get(1)) != null
+          && nearest.get(pressures.get(2)) != null
+          && Math.abs(pressures.get(1) - pressure) <= 2000;
     }
 
-    if (pressures.size() >= 5) {
-      return nearest.get(pressures.get(i - 2)) != null &&
-        nearest.get(pressures.get(i - 1)) != null &&
-        nearest.get(pressures.get(i + 1)) != null &&
-        nearest.get(pressures.get(i + 2)) != null;
+    if (i == pressures.size() - 1 && pressures.size() >= 3) {
+      //special case: 'data point # 2' and 'data point # end-1'
+      return nearest.get(pressure) == null
+          && nearest.get(pressures.get(pressures.size() - 2)) != null
+          && nearest.get(pressures.get(pressures.size() - 3)) != null
+          && Math.abs(pressure - pressures.get(pressures.size() - 2)) <= 1000;
     }
 
     return false;
@@ -325,16 +360,18 @@ final class MergeInterpolator {
           valueToSet = currentValue;
         } else if (isSingleGap(i, pressures, nearest)) {
           FloatQc floatQc = interpolated.get(pressure);
-          String qc = floatQc.qc();
-          String adjustedQc = floatQc.adjustedQc();
-          valueToSet = new FloatQc(
-            floatQc.value(),
-            MergeConstants.GOOD_QC_8.contains(qc) ? "8" : qc,
-            resolvePressureDisplacement(pressure, parameterName, rows),
-            floatQc.adjustedValue(),
-            floatQc.adjustedError(),
-            MergeConstants.GOOD_QC_8.contains(adjustedQc) ? "8" : adjustedQc
-          );
+          if (floatQc != null) {
+            String qc = floatQc.qc();
+            String adjustedQc = floatQc.adjustedQc();
+            valueToSet = new FloatQc(
+                floatQc.value(),
+                MergeConstants.GOOD_QC_8.contains(qc) ? "8" : qc,
+                resolvePressureDisplacement(pressure, parameterName, rows),
+                floatQc.adjustedValue(),
+                floatQc.adjustedError(),
+                MergeConstants.GOOD_QC_8.contains(adjustedQc) ? "8" : adjustedQc
+            );
+          }
         }
         result.put(pressure, valueToSet);
       }
@@ -475,6 +512,10 @@ final class MergeInterpolator {
   }
 
   private static Pair<Float, String> interpolateValue(Long normalizedPressure, TreeMap<Long, Knot> knots, QcStrategy qcStrategy, Function<Knot, Float> getValue, Function<Knot, String> getQc, boolean adjustedParameter) {
+    return interpolateValue( normalizedPressure,  knots,  qcStrategy, getValue,  getQc,  adjustedParameter,  false);
+  }
+
+  private static Pair<Float, String> interpolateValue(Long normalizedPressure, TreeMap<Long, Knot> knots, QcStrategy qcStrategy, Function<Knot, Float> getValue, Function<Knot, String> getQc, boolean adjustedParameter, boolean skipThreshold) {
     Knot knotAtPressure = knots.get(normalizedPressure);
     if (knotAtPressure != null) {
       return Pair.of(getValue.apply(knotAtPressure), getQc.apply(knotAtPressure));
@@ -485,7 +526,7 @@ final class MergeInterpolator {
 
     BiFunction<Entry<Long, Knot>, Long, Pair<Float, String>> valueConsumer = (entry, threshold) -> {
       Long pressure = entry.getKey();
-      if (Math.abs(normalizedPressure - pressure) <= threshold) {
+      if (skipThreshold || Math.abs(normalizedPressure - pressure) <= threshold) {
         Knot knot = entry.getValue();
 
         return Pair.of(getValue.apply(knot), qcStrategy.getQc(null, getQc.apply(knot)));
@@ -542,8 +583,9 @@ final class MergeInterpolator {
     return result;
   }
 
+
   private static FloatQc interpolatePressureLevel(Long normalizedPressure, String parameterName, TreeMap<Long, Knot> knots, TreeMap<Long, Knot> adjustedKnots, QcStrategy qcStrategy,
-    Map<Long, SynthRow> singleRows, boolean hasAdjustedError) {
+    Map<Long, SynthRow> singleRows, boolean hasAdjustedError, boolean skipThreshold) {
     if (knots.containsKey(normalizedPressure)) {
       Knot knot = knots.get(normalizedPressure);
       String adjustedQc = adjustedKnots.isEmpty() ? null : (knot.adjustedQc() == null ? "4" :  knot.adjustedQc());
@@ -566,9 +608,9 @@ final class MergeInterpolator {
       return new FloatQc(knot.y(), knot.qc(), 0F, adjustedValue, adjustedError, adjustedQc);
     }
 
-    Pair<Float, String> values = interpolateValue(normalizedPressure, knots, qcStrategy, Knot::y, Knot::qc, false);
+    Pair<Float, String> values = interpolateValue(normalizedPressure, knots, qcStrategy, Knot::y, Knot::qc, false, skipThreshold);
     if (values != null) {
-      Pair<Float, String> adjustedValues = interpolateValue(normalizedPressure, adjustedKnots, qcStrategy, Knot::adjustedValue, Knot::adjustedQc, true);
+      Pair<Float, String> adjustedValues = interpolateValue(normalizedPressure, adjustedKnots, qcStrategy, Knot::adjustedValue, Knot::adjustedQc, true, skipThreshold);
       String adjustedQc = adjustedKnots.isEmpty() ? null : "4";
       Float adjustedValue = null;
       Float adjustedError = null;
@@ -577,7 +619,7 @@ final class MergeInterpolator {
         adjustedValue = adjustedValues.getLeft();
 
         if (hasAdjustedError) {
-          Pair<Float, String> adjustedErrorValues = interpolateValue(normalizedPressure, adjustedKnots, qcStrategy, Knot::adjustedError, Knot::adjustedQc, true);
+          Pair<Float, String> adjustedErrorValues = interpolateValue(normalizedPressure, adjustedKnots, qcStrategy, Knot::adjustedError, Knot::adjustedQc, true, skipThreshold);
           if (adjustedErrorValues != null) {
             adjustedError = adjustedErrorValues.getLeft();
           }
@@ -605,7 +647,7 @@ final class MergeInterpolator {
 
   private record Knot(float x, float y, String qc, Float adjustedValue, Float adjustedError, String adjustedQc) {}
 
-  private static Map<Long, FloatQc> interpolate(String parameterName, Map<Long, SynthRow> singleRows, Collection<Long> resultPressures, QcStrategy qcStrategy) {
+  private static Map<Long, FloatQc> interpolate(String parameterName, Map<Long, SynthRow> singleRows, Collection<Long> resultPressures, QcStrategy qcStrategy, boolean skipThreshold) {
     TreeMap<Long, Knot> knots = new TreeMap<>();
     TreeMap<Long, Knot> adjustedKnots = new TreeMap<>();
 
@@ -636,8 +678,7 @@ final class MergeInterpolator {
 
     Map<Long, FloatQc> result = new TreeMap<>();
     for (Long normalizedPressure : resultPressures) {
-      FloatQc floatQc = interpolatePressureLevel(normalizedPressure, parameterName, knots,
-        adjustedKnots, qcStrategy, singleRows, hasAdjustedError);
+      FloatQc floatQc = interpolatePressureLevel(normalizedPressure, parameterName, knots, adjustedKnots, qcStrategy, singleRows, hasAdjustedError, skipThreshold);
       result.put(normalizedPressure, floatQc);
     }
 

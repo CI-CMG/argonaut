@@ -12,6 +12,7 @@ import java.util.regex.Pattern;
 import ucar.ma2.DataType;
 import ucar.nc2.Attribute;
 import ucar.nc2.Dimension;
+import ucar.nc2.Variable;
 import ucar.nc2.write.NetcdfFormatWriter;
 
 public final class CommonParameterAttributes {
@@ -6423,13 +6424,21 @@ public final class CommonParameterAttributes {
         (dimensions, builder, parameterName) -> {
             ParameterAttributes<Float> attributes = CommonParameterAttributes.getParameterAttributes(parameterName);
 
-            builder.addVariable(parameterName + "_ADJUSTED_ERROR", DataType.FLOAT, Arrays.asList(dimensions.getnProfDim(), dimensions.getnLevelsDim()))
+          Variable.Builder b = builder.addVariable(parameterName + "_ADJUSTED_ERROR", DataType.FLOAT, Arrays.asList(dimensions.getnProfDim(), dimensions.getnLevelsDim()))
                 .addAttribute(new Attribute("long_name", "Contains the error on the adjusted values as determined by the delayed mode QC process"))
-                .addAttribute(new Attribute("_FillValue", 99999f))
-                .addAttribute(new Attribute("units", attributes.getUnits()))
-                .addAttribute(new Attribute("C_format", attributes.getCFormat()))
-                .addAttribute(new Attribute("FORTRAN_format", attributes.getFortranFormat()))
-                .addAttribute(new Attribute("resolution", attributes.getResolution()));
+                .addAttribute(new Attribute("_FillValue", 99999f));
+          if (attributes.getUnits() != null) {
+            b.addAttribute(new Attribute("units", attributes.getUnits()));
+          }
+          if (attributes.getCFormat() != null) {
+            b.addAttribute(new Attribute("C_format", attributes.getCFormat()));
+          }
+          if (attributes.getFortranFormat() != null) {
+            b.addAttribute(new Attribute("FORTRAN_format", attributes.getFortranFormat()));
+          }
+          if (attributes.getResolution() != null) {
+            b.addAttribute(new Attribute("resolution", attributes.getResolution()));
+          }
         }
     ),
 
