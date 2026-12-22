@@ -6,6 +6,7 @@ import edu.colorado.cires.argonaut.core.netcdf.metadata.v31.ArgoMetadataV31;
 import edu.colorado.cires.argonaut.core.netcdf.profile.v31.ArgoProfileV31;
 import edu.colorado.cires.argonaut.core.netcdf.profile.v31.ArgoProfileV31Level;
 import edu.colorado.cires.argonaut.core.netcdf.profile.v31.ArgoProfileV31Parameter;
+import edu.colorado.cires.argonaut.core.util.CommonParameterAttributes;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
@@ -13,6 +14,7 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -21,8 +23,6 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
-import java.util.stream.IntStream;
-import java.util.stream.Stream;
 import org.apache.commons.lang3.tuple.Pair;
 import org.apache.commons.lang3.tuple.Triple;
 import org.slf4j.Logger;
@@ -334,18 +334,42 @@ final class AxisCalculator {
     return corePressures;
   }
 
-  private static List<Integer> getNProfPriority(ArgoMetadataV31 metadata, List<ArgoProfileV31> cProfiles, List<ArgoProfileV31> bProfiles) {
-    Map<String, String> paramToSensor = IntStream.range(0, metadata.getParameters().size()).boxed()
-      .collect(Collectors.toMap(metadata.getParameters()::get, metadata.getParameterSensors()::get));
+  private static String resolveSensor(Map<String, String> metadataSensors, String parameter) {
+    String sensor = metadataSensors.get(parameter);
+    if (sensor != null) {
+      return sensor;
+    }
+    return CommonParameterAttributes.getParameterAttributes(parameter).getSensor();
+  }
 
-    Map<String, Integer> concatSensorNameToIndex = IntStream.range(1, cProfiles.size()).boxed()
-      .map(i -> Pair.of(
-        i,
-        Stream.concat(cProfiles.get(i).getStationParameters().stream().filter(MergeConstants.CoreParameterFilter::isSupportedParameter), bProfiles.get(i).getStationParameters().stream().filter(MergeConstants.BioParameterFilter::isSupportedParameter))
-          .map(paramToSensor::get)
-          .sorted()
-          .collect(Collectors.joining("_"))
-      )).collect(Collectors.toMap(Pair::getRight, Pair::getLeft, (a, b) -> b, TreeMap::new));
+  private static List<Integer> getNProfPriority(ArgoMetadataV31 metadata, List<ArgoProfileV31> cProfiles, List<ArgoProfileV31> bProfiles) {
+
+    Map<String, String> metadataSensors = new HashMap<>();
+    for (int i = 0; i < metadata.getParameters().size(); i++) {
+      metadataSensors.put(metadata.getParameters().get(i), metadata.getParameterSensors().get(i));
+    }
+
+    Map<String, Integer> concatSensorNameToIndex = new TreeMap<>();
+    for (int i = 0; i < cProfiles.size(); i++) {
+      ArgoProfileV31 cProfile = cProfiles.get(i);
+      ArgoProfileV31 bProfile = bProfiles.get(i);
+
+      List<String> sensors = new LinkedList<>();
+      for (String stationParameter : cProfile.getStationParameters()) {
+        if (MergeConstants.CoreParameterFilter.isSupportedParameter(stationParameter)) {
+          sensors.add(resolveSensor(metadataSensors, stationParameter));
+        }
+      }
+      for (String stationParameter : bProfile.getStationParameters()) {
+        if (MergeConstants.BioParameterFilter.isSupportedParameter(stationParameter)) {
+          sensors.add(resolveSensor(metadataSensors, stationParameter));
+        }
+      }
+      Collections.sort(sensors);
+      String key = String.join("_", sensors);
+
+      concatSensorNameToIndex.put(key, i);
+    }
 
     List<Integer> order = new ArrayList<>(cProfiles.size());
     order.add(0);
